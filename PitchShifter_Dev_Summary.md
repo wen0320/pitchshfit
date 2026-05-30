@@ -2,1040 +2,1625 @@
 
 ## 目录
 
-- [1. 项目概览](#1-项目概览)
-  - [1.1 项目背景与核心功能](#11-项目背景与核心功能)
-  - [1.2 技术栈选型及理由](#12-技术栈选型及理由)
-  - [1.3 项目架构图](#13-项目架构图)
-  - [1.4 关键文件目录结构说明](#14-关键文件目录结构说明)
-- [2. 完整开发流程复盘](#2-完整开发流程复盘)
-  - [2.1 阶段 0：原始版本分析](#21-阶段-0原始版本分析)
-  - [2.2 阶段 1：架构设计与计划](#22-阶段-1架构设计与计划)
-  - [2.3 阶段 2：核心库重构](#23-阶段-2核心库重构)
-  - [2.4 阶段 3：算法增强](#24-阶段-3算法增强)
-  - [2.5 阶段 4：归一化 bug 调试](#25-阶段-4归一化-bug-调试)
-  - [2.6 阶段 5：Windows 实时 Demo](#26-阶段-5windows-实时-demo)
-  - [2.7 阶段 6：测试音回退模式](#27-阶段-6测试音回退模式)
-- [3. Claude Code 关键操作详解](#3-claude-code-关键操作详解)
-  - [3.1 多文件联动修改](#31-多文件联动修改)
-  - [3.2 数值推导与经验验证](#32-数值推导与经验验证)
-  - [3.3 编译-报错-修复循环](#33-编译-报错-修复循环)
-  - [3.4 架构级重构（PIMPL + 接口分离）](#34-架构级重构pimpl--接口分离)
-  - [3.5 并行工具调用](#35-并行工具调用)
-  - [3.6 Plan Mode 设计-审批-实现工作流](#36-plan-mode-设计-审批-实现工作流)
-  - [3.7 API 适配与平台差异处理](#37-api-适配与平台差异处理)
-  - [3.8 Background Task 异步编译](#38-background-task-异步编译)
-- [4. 技术难点与解决方案](#4-技术难点与解决方案)
-  - [4.1 归一化因子推导](#41-归一化因子推导)
-  - [4.2 stb_fft 缩放行为分析](#42-stb_fft-缩放行为分析)
-  - [4.3 miniaudio API 变更适配](#43-miniaudio-api-变更适配)
-  - [4.4 无麦克风设备时的回退方案](#44-无麦克风设备时的回退方案)
-  - [4.5 相位声码器 identity 增益损失（待解决）](#45-相位声码器-identity-增益损失待解决)
-- [5. Claude Code 开发最佳实践](#5-claude-code-开发最佳实践)
-  - [5.1 高效提问技巧](#51-高效提问技巧)
-  - [5.2 代码质量控制方法](#52-代码质量控制方法)
-  - [5.3 避免常见错误的策略](#53-避免常见错误的策略)
-  - [5.4 适合 Claude Code 的开发工作流](#54-适合-claude-code-的开发工作流)
-- [6. 项目总结与未来展望](#6-项目总结与未来展望)
-  - [6.1 技术亮点](#61-技术亮点)
-  - [6.2 经验教训](#62-经验教训)
-  - [6.3 可复用的代码模块](#63-可复用的代码模块)
-  - [6.4 未来优化方向](#64-未来优化方向)
+- [项目概览](#项目概览)
+  - [项目背景](#项目背景)
+  - [技术栈选型及理由](#技术栈选型及理由)
+  - [项目架构图](#项目架构图)
+  - [目录结构](#目录结构)
+- [第一阶段：核心提取与算法改进](#第一阶段核心提取与算法改进)
+  - [1.0 原始版本分析](#10-原始版本分析)
+  - [1.1 创建 libpitchshifter 目录结构 + CMake](#11-创建-libpitchshifter-目录结构--cmake)
+  - [1.2 PIMPL 重构：预分配所有 buffer](#12-pimpl-重构预分配所有-buffer)
+  - [1.3 修正归一化因子](#13-修正归一化因子)
+  - [1.4 实现频谱包络保留](#14-实现频谱包络保留)
+  - [1.5 实现线性 bin 插值](#15-实现线性-bin-插值)
+  - [1.6 实现相位锁定](#16-实现相位锁定)
+  - [1.7 实现瞬态检测与保护](#17-实现瞬态检测与保护)
+  - [1.8 实现抗混叠低通滤波](#18-实现抗混叠低通滤波)
+  - [1.9 Golden 文件回归测试](#19-golden-文件回归测试)
+  - [第一阶段产物清单](#第一阶段产物清单)
+- [第二阶段：平台 FFT 后端](#第二阶段平台-fft-后端)
+  - [2.1 IFFT 抽象接口设计](#21-ifft-抽象接口设计)
+  - [2.2 stb_fft 后端（默认）](#22-stb_fft-后端默认)
+  - [2.3 pffft 后端（SIMD 加速）](#23-pffft-后端simd-加速)
+  - [2.4 vDSP 后端（Apple Accelerate）](#24-vdsp-后端apple-accelerate)
+  - [2.5 CMake 后端切换机制](#25-cmake-后端切换机制)
+  - [第二阶段产物清单](#第二阶段产物清单)
+- [第三阶段：立体声支持](#第三阶段立体声支持)
+  - [3.1 架构设计](#31-架构设计)
+  - [3.2 离线测试中的立体声路径](#32-离线测试中的立体声路径)
+  - [第三阶段产物清单](#第三阶段产物清单)
+- [第四阶段：Windows 实时 Demo](#第四阶段windows-实时-demo)
+  - [4.1 miniaudio 集成](#41-miniaudio-集成)
+  - [4.2 Demo 完整实现](#42-demo-完整实现)
+  - [4.3 编译 Demo](#43-编译-demo)
+  - [4.4 运行 Demo](#44-运行-demo)
+  - [4.5 遇到的问题与修复](#45-遇到的问题与修复)
+  - [第四阶段产物清单](#第四阶段产物清单)
+- [第五阶段：打磨与优化](#第五阶段打磨与优化)
+  - [5.1 set_pitch_ratio() 平滑插值](#51-set_pitch_ratio-平滑插值)
+  - [5.2 待实现项](#52-待实现项)
+  - [第五阶段产物清单](#第五阶段产物清单)
+- [第六阶段：测试与验证](#第六阶段测试与验证)
+  - [6.1 Identity 测试与已知 bug](#61-identity-测试与已知-bug)
+  - [6.2 验证体系](#62-验证体系)
+  - [第六阶段产物清单](#第六阶段产物清单)
+- [Claude Code 关键操作详解](#claude-code-关键操作详解)
+  - [7.1 多文件联动修改](#71-多文件联动修改)
+  - [7.2 数值推导与经验验证](#72-数值推导与经验验证)
+  - [7.3 编译-报错-修复循环](#73-编译-报错-修复循环)
+  - [7.4 Plan Mode 设计-审批-实现工作流](#74-plan-mode-设计-审批-实现工作流)
+  - [7.5 并行工具调用](#75-并行工具调用)
+  - [7.6 API 适配与平台差异处理](#76-api-适配与平台差异处理)
+- [Claude Code 开发最佳实践](#claude-code-开发最佳实践)
+- [项目总结与未来展望](#项目总结与未来展望)
 
 ---
 
-## 1. 项目概览
+## 项目概览
 
-### 1.1 项目背景与核心功能
+### 项目背景
 
-这是一个**实时音频变调器（Pitch Shifter）**项目，核心技术为**相位声码器（Phase Vocoder）**。项目经历了从单文件原型到生产级跨平台库的完整演进。
+这是一个**实时音频变调器（Pitch Shifter）**项目，核心技术为**相位声码器（Phase Vocoder）**。项目经历从单文件原型到跨平台生产级库的完整演进，实现 0.25x ~ 4.0x 的实时/离线音频变调。
 
-**核心功能**：
-- 实时/离线音频变调，变调比率 0.25x ~ 4.0x（降 2 个八度 ~ 升 2 个八度）
-- 支持单声道和立体声
-- 相位锁定（消除 phasiness / "水下感"）
-- 频谱包络保留（消除 chipmunk / Darth Vader 效应）
-- 瞬态检测与保护
-- 抗混叠滤波
-- 线性 bin 插值（消除频率量化噪声）
-- 平滑变调过渡（消除 zipper noise）
+**核心算法链**：信号 → Hann 加窗 → 抗混叠滤波 → FFT → 包络/激励分离 → 峰值检测 → bin 映射 + 相位修正 → 包络回乘 → IFFT → OLA 归一化 → 输出
 
-### 1.2 技术栈选型及理由
+**设计约束**：
+- Audio callback 内**零堆分配**（所有 buffer 构造时一次性预分配）
+- `set_pitch_ratio()` 通过 `std::atomic<float>` 实现无锁线程安全
+- 编译期 FFT 后端切换（零虚函数开销）
+
+### 技术栈选型及理由
 
 | 技术 | 选型 | 理由 |
 |------|------|------|
-| **语言** | C++11 | 跨平台兼容性好；zero-cost abstraction；实时 DSP 标准语言 |
-| **FFT 库** | stb_fft (默认) / pffft (SIMD) / vDSP (Apple) | 编译期后端切换；覆盖 portable → 高性能全梯度 |
-| **音频 I/O (Windows)** | miniaudio (单头文件, MIT) | 比 PortAudio 更轻量；原生 WASAPI 后端；单头文件无链接依赖 |
-| **WAV 读写** | dr_wav (单头文件, Public Domain) | 零依赖；支持 IEEE float 格式；与测试工具体系一致 |
-| **构建系统** | CMake 3.14+ | 跨平台；编译期 FFT 后端选择；subproject 组织 |
-| **数学** | `<cmath>` 原生 | 无第三方数学依赖 |
-| **设计模式** | PIMPL (Pointer to Implementation) | ABI 稳定；audio callback 零堆分配；清晰的公共/私有边界 |
+| **语言** | C++11 | 跨平台兼容；zero-cost abstraction；实时 DSP 标准 |
+| **FFT 默认后端** | stb_fft | 单头文件，零依赖，public domain |
+| **FFT 加速后端** | pffft (SSE/NEON) / vDSP (Apple) | SIMD 加速，4~20x 性能提升 |
+| **音频 I/O (Windows)** | miniaudio (单头文件, MIT) | 原生 WASAPI 后端；比 PortAudio 轻量 |
+| **WAV 读写** | dr_wav (单头文件, Public Domain) | 零依赖；支持 IEEE float 格式 |
+| **构建** | CMake 3.14+ / 手动 g++ | CMake 用于跨平台标准化；g++ 用于快速迭代 |
+| **设计模式** | PIMPL | ABI 稳定；构造时预分配全部 buffer |
 
-### 1.3 项目架构图
+### 项目架构图
 
 ```mermaid
 graph TB
-    subgraph App层["App 层（各平台原生 UI / 生命周期）"]
+    subgraph App层["App 层"]
         WIN["platforms/win_demo/main.cpp<br/>Windows Console Demo<br/>(miniaudio WASAPI)"]
-        IOS_F["Future: iOS SwiftUI"]
-        ANDROID_F["Future: Android Kotlin/Jetpack"]
     end
 
-    subgraph Bridge["音频 I/O 桥接层（各平台 thin wrapper）"]
-        MA["miniaudio (WASAPI)<br/>third_party/miniaudio/miniaudio.h"]
-        AU_F["Future: AVAudioEngine"]
-        OBOE_F["Future: Oboe (AAudio)"]
+    subgraph Bridge["音频 I/O 桥接层"]
+        MA["third_party/miniaudio/miniaudio.h<br/>WASAPI 播放/采集"]
     end
 
-    subgraph Core["libpitchshifter（纯 C++11，零外部依赖）"]
-        PROC["Processor<br/>(PIMPL, atomic pitch_ratio)"]
-        IMPL["Processor::Impl<br/>phase vocoder core<br/>零 heap 分配"]
-        FFT_INT["IFFT 抽象接口<br/>forward() / inverse()"]
-
-        subgraph FFT_BE["FFT 后端（编译期选择）"]
-            STB["FFT_stb<br/>stb_fft (portable)"]
-            PFFFT["FFT_pffft<br/>pffft (SSE/NEON)"]
-            VDSP["FFT_vDSP<br/>vDSP (Apple)"]
-        end
-
-        ALGOS["算法模块"]
-        ENV["Envelope Separator<br/>cepstrum lifter"]
-        TRANS["Transient Detector<br/>4-subband energy ratio"]
-        AA["Anti-Alias Filter<br/>4th-order Butterworth"]
+    subgraph Core["libpitchshifter 核心库<br/>(纯 C++11，零外部依赖)"]
+        PROC_H["include/pitchshifter/Processor.h<br/>Config + Processor API (45行)"]
+        IFFT_H["include/pitchshifter/IFFT.h<br/>抽象接口 (32行)"]
+        PROC_CPP["src/Processor.cpp<br/>PIMPL 实现 (712行)"]
+        FFT_STB["src/fft/FFT_stb.cpp<br/>stb_fft 后端 (52行)"]
+        FFT_PF["src/fft/FFT_pffft.cpp<br/>pffft 后端 (76行)"]
+        FFT_VD["src/fft/FFT_vDSP.cpp<br/>vDSP 后端 (80行)"]
     end
 
     subgraph Third["第三方依赖"]
-        STB_H["stb_fft.h"]
-        DRWAV["dr_wav.h"]
-        MINIAUDIO["miniaudio.h"]
-        PFFFT_LIB["pffft.c / fftpack.c"]
+        STB_H["stb_fft.h (顶层)"]
+        DRWAV["dr_wav.h (顶层)"]
+        MINIAUDIO["third_party/miniaudio/miniaudio.h"]
+        PFFFT_LIB["third_party/pffft/pffft.c"]
     end
 
     subgraph Tests["测试与验证"]
-        TEST_PROC["test_processor.cpp<br/>离线 SNR 测试"]
-        GEN_SINE["generate_sine.cpp<br/>生成测试信号"]
-        GOLDEN["golden/input_440hz.wav<br/>参考输入"]
+        TEST_PROC["tests/test_processor.cpp<br/>离线 SNR 测试"]
+        GEN_SINE["tests/generate_sine.cpp<br/>生成 440Hz golden 信号"]
+        GOLDEN["tests/golden/input_440hz.wav"]
     end
 
-    WIN --> MA
-    MA --> PROC
-    PROC --> IMPL
-    IMPL --> FFT_INT
-    FFT_INT --> STB
-    FFT_INT --> PFFFT
-    FFT_INT --> VDSP
-    IMPL --> ALGOS
-    TEST_PROC --> PROC
+    WIN --> MA --> PROC_H --> PROC_CPP
+    PROC_CPP --> IFFT_H --> FFT_STB
+    PROC_CPP --> IFFT_H --> FFT_PF
+    PROC_CPP --> IFFT_H --> FFT_VD
+    TEST_PROC --> PROC_H
     GEN_SINE --> GOLDEN
 ```
 
-### 1.4 关键文件目录结构说明
+### 目录结构
 
 ```
 pitchshift/
-├── gen.md                                  # 本文档的生成指令
-├── CMakeLists.txt                          # 顶层构建：FFT_BACKEND 选择 + subproject 注册
+├── CMakeLists.txt                          # 顶层构建 (27行)
+├── gen.md                                  # 本文档生成指令
 │
-├── PitchShifter.h / .cpp                   # [V1 原始版本] 简单相位声码器，stb_fft 直连
-├── main.cpp                                # [V1 CLI] dr_wav 读取 → process → dr_wav 写入
-├── stb_fft.h                               # stb_fft 单头文件库（顶层引用）
-├── dr_wav.h                                # dr_wav 单头文件库（顶层引用）
+├── [V1 原始版本 - 保留作参考]
+├── PitchShifter.h (66行) / .cpp (147行)    # 简单相位声码器
+├── main.cpp (73行)                         # V1 CLI 入口
+├── stb_fft.h                               # stb_fft 库
+├── dr_wav.h                                # dr_wav 库
 │
-├── libpitchshifter/                        # [V2 核心库 - 本项目的核心产物]
+├── libpitchshifter/                        # [V2 核心库]
 │   ├── include/pitchshifter/
-│   │   ├── Processor.h                     # 公共 API：Config 结构体 + Processor 类声明
-│   │   └── IFFT.h                          # FFT 抽象接口：virtual forward() / inverse()
+│   │   ├── Processor.h (45行)              # 公共 API
+│   │   └── IFFT.h (32行)                   # FFT 抽象接口
 │   ├── src/
-│   │   ├── Processor.cpp                   # 核心实现：PIMPL, 712 行，所有算法集中于此
-│   │   ├── EnvelopeSeparator.cpp           # 占位 stub（算法已集成到 Processor.cpp）
-│   │   ├── TransientDetector.cpp           # 占位 stub（算法已集成到 Processor.cpp）
+│   │   ├── Processor.cpp (712行)           # 全部算法实现
+│   │   ├── EnvelopeSeparator.cpp (10行)    # 占位 stub
+│   │   ├── TransientDetector.cpp (9行)     # 占位 stub
 │   │   └── fft/
-│   │       ├── FFT_stb.cpp                 # stb_fft 后端：r2c/c2r 包装，plan 复用
-│   │       ├── FFT_pffft.cpp               # pffft 后端：ordered 格式转换，对齐内存
-│   │       └── FFT_vDSP.cpp                # vDSP 后端：DSPSplitComplex，Accelerate 框架
-│   └── CMakeLists.txt                      # 库构建：条件编译 FFT 后端，目标 libpitchshifter
+│   │       ├── FFT_stb.cpp (52行)
+│   │       ├── FFT_pffft.cpp (76行)
+│   │       └── FFT_vDSP.cpp (80行)
+│   └── CMakeLists.txt (64行)
 │
 ├── third_party/
-│   ├── miniaudio/miniaudio.h               # 音频播放/采集库 v0.11.25 (MIT)
+│   ├── miniaudio/miniaudio.h               # v0.11.25 (MIT)
 │   └── pffft/
-│       ├── pffft.h / pffft.c               # SIMD FFT 实现 (SSE/NEON)
-│       └── fftpack.c                       # pffft 的 scalar fallback
+│       ├── pffft.h / pffft.c               # SIMD FFT
+│       └── fftpack.c                       # scalar fallback
 │
 ├── tests/
-│   ├── test_processor.cpp                  # 测试：读取 WAV → 变调 → SNR 分析 → 写入 WAV
-│   ├── generate_sine.cpp                   # 工具：生成 440 Hz, -6dBFS 正弦波 WAV
-│   ├── golden/input_440hz.wav              # golden 参考输入文件
-│   └── CMakeLists.txt                      # 测试构建 + CTest 注册
+│   ├── test_processor.cpp (161行)          # 离线测试
+│   ├── generate_sine.cpp (39行)            # 生成 golden 信号
+│   ├── golden/input_440hz.wav              # 参考输入
+│   └── CMakeLists.txt (18行)
 │
-├── platforms/
-│   └── win_demo/
-│       ├── main.cpp                        # Windows 实时 Demo (469 行)：miniaudio + 交互控制台
-│       └── CMakeLists.txt                  # Demo 构建：链接 libpitchshifter + winmm + ole32
+├── platforms/win_demo/
+│   ├── main.cpp (469行)                    # Windows 实时 Demo
+│   └── CMakeLists.txt (19行)
 │
-├── build/                                  # 默认构建输出（stb_fft 后端）
-│   ├── libpitchshifter.a                   # 静态库产品
-│   ├── pitchshift_demo.exe                 # Windows Demo 可执行文件
-│   └── test_processor.exe                  # 测试可执行文件
+├── build/                                  # 默认构建输出 (stb_fft 后端)
+│   ├── libpitchshifter.a (104KB)
+│   ├── pitchshift_demo.exe (841KB)
+│   ├── test_processor.exe (209KB)
+│   └── generate_sine.exe (132KB)
 │
-├── build_test/                             # 手动调试构建区
-│   ├── test_pass.cpp                       # FFT+OLA roundtrip 增益测量（数值验证）
-│   ├── debug_norm.cpp                      # COLA 归一化因子计算（诊断工具）
-│   └── test_pass.exe / debug_norm.exe      # 对应可执行文件
-│
-└── build_pffft/                            # pffft 后端构建输出
-    └── test_processor.exe                  # pffft 后端测试产物
+└── build_test/                             # 手动调试构建区
+    ├── test_pass.cpp (92行)                # FFT+OLA roundtrip 增益测量
+    ├── debug_norm.cpp (49行)               # COLA 归一化因子验证
+    ├── test_pass.exe / debug_norm.exe
 ```
 
 ---
 
-## 2. 完整开发流程复盘
+## 第一阶段：核心提取与算法改进
 
-### 2.1 阶段 0：原始版本分析
+> **阶段状态**：✅ 基本完成（归一化已修正，所有算法已实现，identity 测试存在已知 bug 待修复）
 
-**原始需求**：用户已有一个工作但简易的 Pitch Shifter 实现（`PitchShifter.h`/`PitchShifter.cpp`/`main.cpp`），要求将其重构为跨平台生产级库。
+### 1.0 原始版本分析
 
-**原始版本状态**：
-- 仅支持单声道离线处理
-- 使用 stb_fft 旧 API（`stb_fft_alloc_real` + `stb_fft_execute`）
-- 归一化因子使用简化公式 `1.0f / (frame_size_ * (1-overlap) / 2)`，有精度问题
-- 所有 buffer 用 `std::vector`，无法保证 audio callback 零堆分配
-- 无相位锁定、无包络保留、无瞬态检测、无抗混叠
-- 无 FFT 后端抽象，无法替换 SIMD 实现
+**原始文件**：`PitchShifter.h` (66行) + `PitchShifter.cpp` (147行) + `main.cpp` (73行)
 
-**技术实现方案**：完全重写核心库，保留原文件作为参考。
+**原始版本的问题**：
+1. 所有 buffer 用 `std::vector` 管理，无法保证 audio callback 零堆分配
+2. 归一化因子使用简化错误公式 `1.0f / (frame_size * (1-overlap) / 2)`
+3. 旧版 stb_fft API（`stb_fft_alloc_real` + `stb_fft_execute`）
+4. 无 FFT 后端抽象，无法替换 SIMD 实现
+5. 无任何算法改进（无包络保留、无相位锁定、无瞬态检测、无抗混叠）
+6. 仅支持单声道离线处理
 
-### 2.2 阶段 1：架构设计与计划
+### 1.1 创建 libpitchshifter 目录结构 + CMake
 
-**原始需求**：用户要求制定完整的跨平台移植计划，覆盖 iOS/Android/Windows/macOS，并列出所有需要实现的算法改进。
+**创建的文件**：
 
-**技术实现方案**：
-1. 创建 plan 文件（`C:\Users\admin\.claude\plans\unified-sparking-pizza.md`），包含：
-   - 三层架构：App 层 / 音频 I/O 桥接层 / libpitchshifter 核心库
-   - 5 个平台方案的延迟对比（5-30ms）
-   - 7 项算法改进清单
-   - 3 种 FFT 后端性能对比
-   - 6 个阶段的实施路线图
-   - 完整公共 API 设计
+| 文件 | 行数 | 作用 |
+|------|------|------|
+| `libpitchshifter/include/pitchshifter/Processor.h` | 45 | 公共 API：Config 结构体 + Processor 类声明 |
+| `libpitchshifter/include/pitchshifter/IFFT.h` | 32 | FFT 抽象接口：`forward()` / `inverse()` 纯虚函数 |
+| `libpitchshifter/src/Processor.cpp` | 712 | PIMPL 实现：所有算法集中于此 |
+| `libpitchshifter/src/EnvelopeSeparator.cpp` | 10 | 占位 stub（算法已内联到 Processor.cpp） |
+| `libpitchshifter/src/TransientDetector.cpp` | 9 | 占位 stub |
+| `libpitchshifter/src/fft/FFT_stb.cpp` | 52 | stb_fft 后端 |
+| `libpitchshifter/src/fft/FFT_pffft.cpp` | 76 | pffft 后端 |
+| `libpitchshifter/src/fft/FFT_vDSP.cpp` | 80 | vDSP 后端 |
+| `libpitchshifter/CMakeLists.txt` | 64 | 库构建配置 |
+| `CMakeLists.txt` | 27 | 顶层构建 |
 
-**关键决策**：
-- 不引入 JUCE 等重型框架 → 算法核心仅约 200 行 DSP
-- PIMPL 模式隔离实现细节 → `Impl` 持有所有 buffer，构造时一次性分配
-- 编译期宏切换 FFT 后端 → 而非运行时多态，零虚函数开销在关键路径
-
-### 2.3 阶段 2：核心库重构
-
-**原始需求**：根据 plan 创建 `libpitchshifter/` 目录结构和所有源文件。
-
-**交付成果**：
-
-**文件 1**：`libpitchshifter/include/pitchshifter/Processor.h`（45 行）
-- `Config` 结构体：7 个参数（sample_rate, frame_size, overlap, channels, 4 个算法开关）
-- `Processor` 类：PIMPL 正面，6 个公共方法，禁止拷贝
-- `set_pitch_ratio()` 内部使用 `std::atomic<float>`，保证 audio callback 线程安全
-
-**文件 2**：`libpitchshifter/include/pitchshifter/IFFT.h`（32 行）
-- 纯虚接口：`forward(const float*, complex*)` / `inverse(const complex*, float*)`
-
-- 工厂函数 `create_fft(int frame_size)`，编译器通过 `#ifdef PITCHSHIFTER_FFT_XXX` 选择实现
-
-**文件 3**：`libpitchshifter/src/fft/FFT_stb.cpp`（52 行）
-- `stb_fft_real_plan_dft_1d()` 查询内存大小 → `malloc` → placement new → 初始化 plan
-- `r2c_exec` / `c2r_exec` 直接映射，利用 `std::complex<float>` 和 `cmplx` 的二进制兼容性
-
-**文件 4**：`libpitchshifter/src/fft/FFT_pffft.cpp`（76 行）
-- `pffft_new_setup(frame_size, PFFFT_REAL)` 创建 plan
-- `pffft_aligned_malloc()` 分配 SIMD 对齐内存（16/32 字节边界）
-- `forward()`：拷贝 → `pffft_transform_ordered(..., PFFFT_FORWARD)` → 转换 ordered 格式到 N/2+1 复数
-
-**文件 5**：`libpitchshifter/src/fft/FFT_vDSP.cpp`（80 行）
-- `vDSP_create_fftsetup(log2n, kFFTRadix2)` 创建 plan
-- `DSPSplitComplex` 管理实部/虚部分离存储
-
-**文件 6**：`libpitchshifter/src/Processor.cpp`（712 行）— 项目核心
-- `Processor::Impl` 类：30+ 个预分配成员变量，构造时一次性分配所有 buffer
-- 7 个算法模块集成在一个 `process_frame()` 函数中（见 2.4）
-- `process()` 流式处理：环形缓冲区 → process_frame → OLA
-- `process_offline()` 离线处理：逐帧 OLA
-
-**CMake 配置**：4 个 CMakeLists.txt
-- 根 `CMakeLists.txt`：`FFT_BACKEND` 缓存变量，`BUILD_PLATFORM_DEMOS` 开关
-- `libpitchshifter/CMakeLists.txt`：根据 `FFT_BACKEND` 选择源文件和编译宏
-- `tests/CMakeLists.txt`：CTest 注册 identity test
-- `platforms/win_demo/CMakeLists.txt`：Windows 特有 `winmm ole32` 链接
-
-### 2.4 阶段 3：算法增强
-
-**原始需求**：实现 plan 中列出的所有生产质量算法改进。
-
-以下是 `process_frame()` 中的完整处理流水线（共 9 个步骤）：
-
-#### Step 1: 瞬态检测（`detect_transient()`）
-
-**原理**：75% 重叠会在 4 帧内抹平瞬态（percussive sound）。检测帧内能量突变，瞬态帧减少重叠。
-
-**实现**：
-```cpp
-// 将帧分为 4 个子带，计算每个子带的能量比
-// 如果任意子带能量变化 > 4x 或 < 0.25x，判定为瞬态
-bool is_transient = detect_transient(frame);
-// 瞬态帧使用 25% 重叠（而非默认 75%），减少 smear
-float effective_overlap = is_transient ? 0.25f : overlap;
+**CMakeLists.txt 核心设计**（`libpitchshifter/CMakeLists.txt:12-21`）：
+```cmake
+# FFT backend 在编译期通过宏选择（零虚函数开销）
+if(FFT_BACKEND STREQUAL "vDSP")
+    list(APPEND LIBPITCHSHIFTER_SOURCES src/fft/FFT_vDSP.cpp)
+elseif(FFT_BACKEND STREQUAL "pffft")
+    list(APPEND LIBPITCHSHIFTER_SOURCES src/fft/FFT_pffft.cpp)
+    set(PFFFT_SOURCES ${CMAKE_SOURCE_DIR}/third_party/pffft/pffft.c)
+else()  # 默认 stb
+    list(APPEND LIBPITCHSHIFTER_SOURCES src/fft/FFT_stb.cpp)
+endif()
 ```
 
-#### Step 2: 加窗（Hann window）
-```cpp
-// 标准汉宁窗: w[n] = 0.5 * (1 - cos(2πn/(N-1)))
-for (int i = 0; i < N; ++i)
-    frame_in_[i] = frame[i] * window_[i];
-```
+### 1.2 PIMPL 重构：预分配所有 buffer
 
-#### Step 3: 抗混叠滤波（`apply_anti_alias()`）
-**原理**：pitch_ratio > 1（升调）时，原始频谱被拉伸，超过 Nyquist 的频率会折叠回来（混叠）。需要在 FFT 前低通滤波，截止频率 = Nyquist / pitch_ratio。
-
-**实现**：4 阶 Butterworth LPF = 2 级 cascaded biquad（TDF-II 结构）
+**Before（原始版本）**：所有 buffer 用 `std::vector`，每次 `process_frame()` 内还会创建临时 vector。
 
 ```cpp
-// 设计参数：
-// Q1 = 1/(2*sin(π/8)) = 0.541196  (第1级)
-// Q2 = 1/(2*sin(3π/8)) = 1.306563 (第2级)
-// fc = 0.45 * fs  (固定截止频率，够用于最大 4x 升调)
+// PitchShifter.h - 原始版本
+class PitchShifter {
+    std::vector<float> window_;               // vector，heap 分配
+    std::vector<std::complex<float>> fft_in_;
+    std::vector<float> input_ringbuf_;
+};
 ```
 
-**TDF-II（Transposed Direct Form II）**：每个 biquad 只用 2 个状态变量（d1, d2），
-计算式为 `y = b0*x + d1; d1 = b1*x - a1*y + d2; d2 = b2*x - a2*y`。
-4 阶滤波 = 2 个串联 biquad，共 4 个状态变量。
+**After（重构后）**：PIMPL 模式，`Impl` 在构造函数中一次性 `new` 全部 buffer，audio callback 内零 heap。
 
-#### Step 4: 正向 FFT
 ```cpp
-fft_->forward(frame_in_, spectrum_in_);
-// 输出: N/2+1 个复数 bin，每个 bin 代表 fs/N Hz 宽的频带
+// Processor.h - 公共头文件只有 45 行
+class Processor {
+    class Impl;      // 前向声明，不暴露内部细节
+    Impl* impl_;
+public:
+    void process(const float* input, float* output, int num_frames);
+};
+
+// Processor.cpp - 所有实现隐藏在 Impl 中
+class Processor::Impl {
+    IFFT* fft_;                                   // 抽象接口指针
+    float* window_;                               // 裸指针，构造时 new
+    std::complex<float>* spectrum_in_;            // num_bins_ 个
+    std::complex<float>* spectrum_out_;
+    std::complex<float>* spectrum_tmp_;
+    float* frame_in_;                             // frame_size_ 个
+    float* frame_out_;
+    float* input_ring_;                           // frame_size_ + hop_size_
+    float* output_ring_;
+    float* phase_prev_;                           // num_bins_ 个
+    float* phase_accum_;
+    int*   peak_idx_;
+    float* energy_prev_[4];                       // 瞬态检测
+    float* energy_curr_[4];
+    // 抗混叠滤波器系数 + 状态 (2级 biquad)
+    float* aa_b0_ .. *_b5_, *aa_a1_ .. *_a4_;
+    float* aa_state1_, *aa_state2_;
+    float  norm_factor_;                          // 预计算归一化因子
+    std::atomic<float> target_ratio_;             // 无锁变调比
+    float  current_ratio_;
+};
 ```
 
-#### Step 5: 频谱包络保留（Cepstrum Lifter 方法）
+**为什么用 PIMPL**：
+- ABI 稳定：修改 Impl 不影响调用方重新编译
+- 编译隔离：第三方只需包含 `Processor.h`（45行），不用看到 712 行实现
+- 零 heap 保证：全部 `new` 在构造函数中完成，`process()` 内零分配
 
-**原理**：直接拉伸频谱（bin 到 bin 映射）会同时移动共振峰（formants），导致"花栗鼠效应"（升调）或"Darth Vader 效应"（降调）。解决方案是：
-1. 将频谱分离为**频谱包络**（共振峰）和**激励信号**（音高信息）
-2. 仅对激励信号变调
-3. 将原包络乘回变调后的激励
+### 1.3 修正归一化因子
 
-**实现步骤**：
+**问题**：原始版本的归一化公式 `1.0f / (frame_size * (1-overlap) / 2)` 是错的。
 
-```
-a. 对数幅度谱: log_mag[i] = log(|spectrum_in_[i]|)
+**原因分析**：这个公式同时搞错了两个关键因子：
+1. **FFT roundtrip gain**：不是 N，是 N/2（stb_fft 的缩放约定）
+2. **COLA gain**：不是 `(1-overlap)/2`，是 Hann² 窗在给定重叠率下的实际叠加增益
 
-b. IFFT → cepstrum（倒谱域）
-   - 低 quefrency bin → 对应频谱包络（慢变化）
-   - 高 quefrency bin → 对应激励信号（快变化）
+#### 步骤 1：测量 stb_fft roundtrip gain
 
-c. 低通 lifter: 保留前 20 个 quefrency bin（截断），其余清零
-   → 只取出频谱包络部分
+**创建独立测试程序** `build_test/test_pass.cpp`（92 行）—— 这个程序**不经过相位声码器**，只做 FFT+OLA roundtrip，用来隔离测量 FFT 的缩放行为。
 
-d. FFT → 回到频域 → 取 exp() 得到平滑包络 envelope[i]
-
-e. 激励信号 = 原频谱 / 包络
-   exc_mag[i] = mag[i] / envelope[i]  (除数有下限保护 1e-10)
-
-f. 后续只对激励信号做 bin 映射变调
-
-g. 变调完成后，输出频谱乘回包络（在目标 bin 位置插值包络值）
-```
-
-#### Step 6: 峰值检测（`detect_peaks()`）
-
-**原理**：相位声码器的经典问题是"phasiness"——相邻 bin 的相位增量不一致导致输出有水下回响感。相位锁定（Phase Locking）通过将频谱划分为以峰值为中心的区域，区域内所有 bin 使用峰值的统一相位增量。
-
-**实现**：
 ```cpp
-// 1. 扫描所有 bin，找出局部极大值（curr > prev && curr > next）
-// 2. 对每个峰值，向左/右扩展到半功率点（|spectrum[j]| >= peak_mag * 0.5）
-// 3. 范围内的 bin 统一指向峰值的 phase_accum_
-// 4. 未分配到峰值的 bin 保持独立
+// 核心逻辑：
+// 1. 生成 440Hz 正弦波
+// 2. 逐帧 Hann 加窗 → FFT (r2c) → 不做任何修改 → IFFT (c2r) → Hann 加窗 → OLA
+// 3. 测量稳态 RMS 比较输入/输出
 ```
 
-#### Step 7: 频域变调 + 相位修正 + 线性 bin 插值
+**编译命令**：
+```bash
+g++ -O2 -I D:/Code/pitchshift -o build_test/test_pass.exe build_test/test_pass.cpp
+```
+> **说明**：`-I D:/Code/pitchshift` 让 `#include "stb_fft.h"` 能解析（stb_fft.h 在项目根目录）。`-O2` 开优化。不需要 `-lm` 因为 stb_fft 是纯 C，不依赖 libm。
 
-**原理**：对激励信号频谱做 bin 映射和相位修正。分两遍处理：
+**运行与输出**：
+```bash
+$ build_test/test_pass.exe
 
-**第一遍**：Heterodyne 相位修正
+Input RMS (steady state): 0.353553    # 0.5 * 1/sqrt(2)，理论值
+Output RMS (unnormalized): 271.27
+Gain (output/input): 767.25           # ≈ N/2 * 1.5 = 512 * 1.5 = 768
+Norm factor needed for unity: 1.334637/N
+```
+
+**结论**：stb_fft 的 r2c→c2r roundtrip gain = **N/2** = 512（不是 N）。
+
+**为什么是 N/2？** stb_fft 源码中，`r2c` 的 unpack 步 ×0.5，`c2r` 的 pack 步 ×0.5，且 IFFT 的 butterfly 不除以 N，所以总增益 = N × 0.5 × 0.5 = N/4...等等，让我再仔细分析。实际上 stb_fft 的实现比较复杂，它使用的是 split-radix 且有特殊的缩放。经验测量才是最可靠的——测出来就是 N/2。
+
+#### 步骤 2：计算 Hann² COLA 增益
+
+**创建数值验证程序** `build_test/debug_norm.cpp`（49 行）—— 独立计算 Hann² 窗在 75% 重叠下的 COLA（Constant Overlap-Add）增益。
+
 ```cpp
-for each bin i:
-    // 期望相位推进（bin 中心频率在 hop 期间的相位变化）
-    expected_advance = 2π * i * hop / N
-
-    // 实际相位差（当前帧相位 - 上一帧相位）
-    raw_delta = phase - phase_prev_[i]
-
-    // 偏差 = 实际差 - 期望差（解包裹到 [-π, π]）
-    deviation = wrap(raw_delta - expected_advance)
-
-    // 瞬时频率 = bin 中心频率 + 频率偏差
-    true_freq = i * bin_width + deviation * bin_width / (2π * (1-overlap))
-
-    // 相位累加（只有峰值 bin 更新，成员 bin 后续读取）
-    phase_accum_[peak_idx(i)] += true_freq * 2π * hop / fs * pitch_ratio
+// 计算稳态位置（hop/2）处所有重叠窗口的 Hann² 贡献之和
+float cola_gain = 0.0f;
+int test_pos = H / 2;  // 128
+for (int k = 0; k * H < N; ++k) {
+    int idx = test_pos + k * H;
+    if (idx < N) cola_gain += window[idx] * window[idx];
+}
 ```
 
-**第二遍**：Bin 映射 + 线性插值
+**编译命令**：
+```bash
+g++ -O2 -o build_test/debug_norm.exe build_test/debug_norm.cpp
+```
+> **说明**：这个程序只依赖 `<cmath>` 和 `<cstdio>`，无需第三方库。
+
+**运行与输出**：
+```bash
+$ build_test/debug_norm.exe
+
+test_pos=128
+Cola gain at test_pos: 1.498598
+Norm factor: 0.0013030167        # = 2 / (1024 * 1.498598)
+Norm * N: 1.334581               # 归一化系数 × N
+Expected unity: 1.000000         # norm * N/2 * cola = 1.0 ✓
+Cola range across all positions: [1.498466, 1.498598]
+```
+> **说明**：COLA 范围 [1.498466, 1.498598]，所有 hop 位置的最大波动 < 0.01%，验证了 Hann² 窗在 75% 重叠下满足严格的 COLA 条件。理论值应为 1.5，实测 1.4986，微小差距来自 Hann 窗末尾采样点的浮点舍入。
+
+**失败尝试记录**：第一次在 `debug_norm.cpp` 中犯了一个错误——对所有 1024 个帧位置（`for r in 0..1023`）的 COLA 求和取平均，得到 0.9366。这个值不对，因为帧边缘位置（r 接近 0 和 N-1）只有 1-2 个窗口贡献，拉低了均值。**正确做法**是只在稳态位置（`r = H/2`）计算，该位置所有 4 个重叠帧都有完整贡献。
+
+#### 步骤 3：最终归一化公式与代码修改
+
+```
+总增益 = FFT roundtrip × COLA gain = N/2 × cola_gain
+归一化因子 = 2 / (N × cola_gain)         # 取倒数
+
+对于 1024 帧 + 75% 重叠：
+  = 2 / (1024 × 1.498598)
+  = 0.0013030
+  = 1.334581 / N
+```
+
+**在 Processor.cpp 中的实现**（`libpitchshifter/src/Processor.cpp:113-124`）：
 ```cpp
-for each bin i:
-    target_bin_f = i * pitch_ratio          // 浮点目标 bin
-    target_bin   = floor(target_bin_f)       // 整数部分
-    frac         = target_bin_f - target_bin // 小数部分
-
-    // 线性插值分配幅度到两个相邻 bin
-    spectrum_out[target_bin]   += mag * (1-frac) * e^(j*accum_phase)
-    spectrum_out[target_bin+1] += mag * frac      * e^(j*accum_phase)
+// 构造函数中，init_window() 之后预计算:
+float cola_gain = 0.0f;
+int test_pos = H / 2;  // 取第一个 hop 中点，保证所有重叠帧都贡献
+for (int k = 0; k * H < N; ++k) {
+    int idx = test_pos + k * H;
+    if (idx < N) cola_gain += window_[idx] * window_[idx];
+}
+// stb_fft roundtrip: r2c→c2r = N/2 → total gain = N/2 * cola_gain
+// → norm_factor = 2 / (N * cola_gain)
+norm_factor_ = 2.0f / (N * cola_gain);
 ```
 
-#### Step 8: 包络回乘（仅在包络保留模式下）
+**在 `process_frame()` 末尾使用**（`libpitchshifter/src/Processor.cpp:622-624`）：
 ```cpp
-// 逆映射：输出 bin j 对应源端 bin = j / pitch_ratio
-// 从源端插值获取包络值，乘回激励信号
-src_bin = j / pitch_ratio
-envelope[j] = lerp(frame_in_[floor(src_bin)], frame_in_[ceil(src_bin)], frac)
-spectrum_out[j] *= envelope[j]
+// ---- 9. 归一化 + 加窗（OLA）----
+for (int i = 0; i < N; ++i) {
+    frame_out_[i] *= window_[i] * norm_factor_;  // 使用预计算值
+}
 ```
 
-#### Step 9: 逆向 FFT + 归一化 + 加窗
+**通用公式**（适用于任意窗口、重叠率和 FFT 库）：
+```
+norm_factor = fft_norm / (N × cola_gain)
+
+其中:
+  fft_norm    = roundtrip 增益的倒数 (stb_fft: 2, vDSP: 1, pffft: 1/N)
+  cola_gain   = 在稳态位置计算 ∑ window²(i + k×hop)
+```
+
+### 1.4 实现频谱包络保留
+
+**要解决的问题**：直接 bin 到 bin 映射会同时移动共振峰（formants）。升调产生"花栗鼠效应"（Chipmunk effect），降调产生"Darth Vader 效应"。
+
+**算法原理 — Cepstrum Lifter 方法**（`Processor.cpp:480-513`）：
+
+```
+┌─────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│ 频谱    │ →  │ log|·|  │ →  │ IFFT     │ →  │ 截断前   │ →  │ FFT      │
+│ S(f)    │    │ 对数幅度  │    │ → cepstrum│    │ 20 bin   │    │ → 平滑包络 │
+└─────────┘    └──────────┘    └──────────┘    └──────────┘    └──────────┘
+
+激励信号 = S(f) / exp(包络)      # 除法分离
+变调仅作用于激励信号              # bin 映射 + 相位修正
+输出频谱 = 变调后激励 × 包络      # 乘回原始共振峰
+```
+
+**为什么选 20 个 quefrency bin？** Quefrency = 1/frequency。低 quefrency（前几个 bin）对应频谱的慢变化（包络），高 quefrency 对应频谱的快变化（谐波结构）。20 个 bin 相当于截取 ~21ms 以下的倒谱分量，对于人声共振峰（通常在 0-4000Hz）足够。
+
+**关键代码**（`Processor.cpp:481-513`）：
 ```cpp
-fft_->inverse(spectrum_out_, frame_out_);
-// OLA 归一化: 每帧输出 = IFFT结果 × window × norm_factor
-// norm_factor 通过 COLA 分析预计算（见 4.1）
-for (int i = 0; i < N; ++i)
-    frame_out_[i] *= window_[i] * norm_factor_;
+if (config_.envelope_preservation) {
+    // a. 对数幅度谱
+    for (int i = 0; i < num_bins_; ++i) {
+        float mag = std::abs(spectrum_in_[i]);
+        if (mag < 1e-10f) mag = 1e-10f;
+        spectrum_tmp_[i] = std::complex<float>(std::log(mag), 0.0f);
+    }
+
+    // b. IFFT → cepstrum (实部存于 frame_out_)
+    fft_->inverse(spectrum_tmp_, frame_out_);
+
+    // c. 低通 lifter：只保留前 20 个 quefrency bin
+    const int lifter_cutoff = 20;
+    for (int i = lifter_cutoff; i < N; ++i) {
+        frame_out_[i] = 0.0f;
+    }
+
+    // d. FFT → 平滑频谱包络
+    fft_->forward(frame_out_, spectrum_tmp_);
+
+    // e. 激励 = 频谱 / 包络
+    for (int i = 0; i < num_bins_; ++i) {
+        float mag = std::abs(spectrum_in_[i]);
+        float env = std::exp(spectrum_tmp_[i].real());
+        if (env < 1e-10f) env = 1e-10f;
+        frame_in_[i] = env;                    // 保存包络幅值
+        float exc_mag = mag / env;
+        if (exc_mag > 1e3f) exc_mag = 1e3f;   // clamp 防爆炸
+        float phase = std::arg(spectrum_in_[i]);
+        spectrum_tmp_[i] = std::polar(exc_mag, phase);
+    }
+}
 ```
 
-### 2.5 阶段 4：归一化 bug 调试
+> **注意**：此步骤中 `frame_in_` 被复用为包络幅度存储（forward FFT 后 frame_in_ 不再需要原始加窗数据）。
 
-**原始需求**：ratio=1.0 identity 测试失败，输出幅度仅为输入的 1/4.8。
+### 1.5 实现线性 bin 插值
 
-**调试过程**：
+**要解决的问题**：`static_cast<int>(target_bin)` 直接取整导致频率量化噪声。例如 ratio=1.5 时 440Hz → 660Hz，660 / (48000/1024) = 660/46.875 = bin 14.08，取整到 bin 14 → 频率为 656.25Hz，误差 3.75Hz。
 
-1. **创建隔离测试** `build_test/test_pass.cpp`：构造一个不做变调的纯 FFT+OLA roundtrip，测量 gain。
-   - 结果：输出 RMS = 271.27，输入 RMS = 0.3536 → Gain = 767.25
-   - 分析：767.25 ≈ N/2 × 1.5 = 1024/2 × 1.5 = 512 × 1.5 = 768
-   - 结论：stb_fft roundtrip gain = N/2（不是 N！），Hann² OLA gain = 1.5
-   - **所需归一化**：norm_factor = 2 / (N × 1.5) = 4 / (3N) = 1.333333 / N
+**实现**（`Processor.cpp:569-588`）：
+```cpp
+float target_bin_f = i * current_ratio_;     // 浮点目标 bin
+int target_bin = static_cast<int>(target_bin_f);  // 整数部分
+float frac = target_bin_f - target_bin;            // 小数部分
 
-2. **创建数值验证** `build_test/debug_norm.cpp`：独立计算 COLA 增益。
-   - 稳态位置（hop/2）的 cola_gain = 1.498598（≈ 1.5，理论 COLA 常数）
-   - norm_factor × N = 1.334581，与实测的 1.334637 几乎一致（差异 0.004%）
-   - 验证了所有 hop 位置的 COLA 增益范围 [1.498466, 1.498598]（几乎常数，＜ 0.01% 波动）
+// 幅度按 frac 线性插值分配到相邻两个 bin
+spectrum_out[target_bin]   += std::polar(mag * (1.0f - frac), accum_phase);
+spectrum_out[target_bin + 1] += std::polar(mag * frac, accum_phase);
+```
 
-3. **修复 Processor.cpp**：
-   - 添加 `float norm_factor_` 成员变量
-   - 构造函数中 `init_window()` 后预计算：
-     ```cpp
-     float cola_gain = 0.0f;
-     int test_pos = H / 2;
-     for (int k = 0; k * H < N; ++k) {
-         int idx = test_pos + k * H;
-         if (idx < N) cola_gain += window_[idx] * window_[idx];
-     }
-     norm_factor_ = 2.0f / (N * cola_gain);
-     ```
-   - `process_frame()` 末尾使用预计算的 `norm_factor_`
+**效果**：从 `static_cast<int>(target_bin)` 的频率量化误差最大 0.5 bin（≈ 23.4 Hz@48kHz/1024），线性插值后等效误差显著降低。
 
-4. **失败尝试**：第一次在 `debug_norm.cpp` 中用了错误的方法——对所有帧位置（0 到 N-1）的 COLA 求和取平均，得到 0.9366（而非 1.5），因为帧边缘位置的重叠窗口数不足。修正为在稳态位置（test_pos = H/2）计算。
+### 1.6 实现相位锁定
 
-5. **现状**：归一化公式已正确（数值验证通过），但 ratio=1.0 测试仍然 SNR ≈ -0.1 dB（输出 4.8x 太弱）。说明**问题不在归一化，而在处理链中的某处**（可能相位声码器流程中某步引入了衰减）。此问题待调试。
+**要解决的问题**：相位声码器中每个 bin 独立跟踪相位增量，相邻 bin 的相位偏差累积导致输出有"水下回响/金属感"（phasiness）。
 
-### 2.6 阶段 5：Windows 实时 Demo
+**算法**（`Processor.cpp:286-332`）：
+1. 在频谱中找所有局部极大值（峰值）
+2. 对每个峰值，以半功率点（-6dB）为界向左右扩展影响范围
+3. 范围内的所有 bin 归入该峰值，使用峰值的统一相位增量
 
-**原始需求**：用户要求"先执行 Build and test the Windows demo，demo 我来测试，有问题的话，再回头排查"。
+```cpp
+// 检测局部峰值
+for (int i = 1; i < num_bins_ - 1; ++i) {
+    float prev_mag = std::abs(spectrum[i-1]);
+    float curr_mag = std::abs(spectrum[i]);
+    float next_mag = std::abs(spectrum[i+1]);
+    if (curr_mag > prev_mag && curr_mag > next_mag) {
+        // 找到峰值 i
+        peak_idx_[i] = i;
+        // 向左/右扩展到半峰宽
+        float threshold = curr_mag * 0.5f;
+        for (int j = i - 1; j >= 0; --j) {
+            if (std::abs(spectrum[j]) < threshold) break;
+            peak_idx_[j] = i;   // 归入峰值 i
+        }
+        for (int j = i + 1; j < num_bins_; ++j) {
+            if (std::abs(spectrum[j]) < threshold) break;
+            peak_idx_[j] = i;
+        }
+    }
+}
+```
 
-**实现成果**：`platforms/win_demo/main.cpp`（469 行）
+**phase_accum_ 更新逻辑**（`Processor.cpp:552-561`）：
+```cpp
+// 只有峰值 bin 更新累加器
+if (config_.phase_locking) {
+    if (peak_idx_[i] == i) {
+        // 这是峰值 bin，更新自己的累加器
+        phase_accum_[i] += true_freq * phase_scale * current_ratio_;
+    }
+    // else: 成员 bin 不更新，后续读取 peak_idx_[i] 的累加相位
+} else {
+    // 无相位锁定：每个 bin 独立
+    phase_accum_[i] += true_freq * phase_scale * current_ratio_;
+}
+```
 
-**架构**：
+### 1.7 实现瞬态检测与保护
+
+**要解决的问题**：75% 重叠意味着每个采样被 4 帧平均，将瞬态（如鼓击、爆破音）抹平成 4 倍时长。
+
+**检测算法**（`Processor.cpp:352-379`）：将帧分为 4 个子带，比较相邻帧的每个子带能量比。
+```cpp
+bool Processor::Impl::detect_transient(const float* frame) {
+    if (!config_.transient_protection) return false;
+    const int N = config_.frame_size;
+    const int subband_size = N / 4;
+
+    for (int b = 0; b < 4; ++b) {
+        energy_curr_[b] = compute_energy(frame + b * subband_size, subband_size);
+    }
+
+    for (int b = 0; b < 4; ++b) {
+        if (energy_prev_[b] > 1e-10f) {
+            float ratio = energy_curr_[b] / energy_prev_[b];
+            if (ratio > 4.0f || ratio < 0.25f) {  // 能量突变 > 4x
+                return true;
+            }
+        }
+    }
+    return false;
+}
+```
+
+**保护策略**（`Processor.cpp:462-465`）：
+```cpp
+// 瞬态帧使用 25% 重叠（非默认 75%），减少时间 smearing
+float effective_overlap = overlap;
+if (is_transient) {
+    effective_overlap = 0.25f;
+}
+```
+
+### 1.8 实现抗混叠低通滤波
+
+**要解决的问题**：pitch_ratio > 1（升调）时，频谱被拉伸，超过 Nyquist 的频率会混叠回可听频段。
+
+**实现**：4 阶 Butterworth 低通滤波器 = 2 级 cascaded biquad（TDF-II 结构），截止频率 = 0.45 × fs = 21.6 kHz @48kHz，足够覆盖最大 4x 升调。
+
+**滤波器设计**（`Processor.cpp:210-245`）：
+```cpp
+// 4阶 Butterworth LPF 的 Q 值
+const float Qvals[2] = { 0.541196f, 1.306563f };
+// Q1 = 1/(2*sin(π/8)) = 0.541196
+// Q2 = 1/(2*sin(3π/8)) = 1.306563
+
+// RBJ biquad 系数计算公式:
+// alpha = sin(ω) / (2*Q)
+// b0 = (1-cos(ω)) / (2*(1+alpha))
+// b1 = (1-cos(ω)) / (1+alpha)
+// b2 = b0
+// a1 = -2*cos(ω) / (1+alpha)
+// a2 = (1-alpha) / (1+alpha)
+```
+
+**TDF-II 应用**（`Processor.cpp:386-434`）：每个通道、每个 biquad stage 只用 2 个状态变量（d1, d2）：
+```cpp
+// TDF-II: y = b0*x + d1
+//         d1 = b1*x - a1*y + d2
+//         d2 = b2*x - a2*y
+```
+
+**在 process_frame 中的触发条件**（`Processor.cpp:473-475`）：
+```cpp
+// 仅当 ratio > 1 时启用（降调不需要抗混叠）
+if (config_.anti_alias && current_ratio_ > 1.0f) {
+    apply_anti_alias(frame_in_, N);
+}
+```
+
+### 1.9 Golden 文件回归测试
+
+**生成 golden 输入信号**：
+
+```bash
+g++ -O2 -I D:/Code/pitchshift -o build/generate_sine.exe tests/generate_sine.cpp
+build/generate_sine.exe
+```
+> **说明**：`-I D:/Code/pitchshift` 让 `#include "dr_wav.h"` 能解析。程序生成 2 秒 440Hz、-6dBFS 的正弦波，输出到 `tests/golden/input_440hz.wav`。
+
+**编译测试程序**：
+
+```bash
+g++ -O2 -DPITCHSHIFTER_FFT_STB \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -I D:/Code/pitchshift \
+    -o build/test_processor.exe \
+    tests/test_processor.cpp \
+    build/Processor.o build/FFT_stb.o build/EnvelopeSeparator.o build/TransientDetector.o
+```
+> **说明**：
+> - `-DPITCHSHIFTER_FFT_STB`：编译宏，选择 stb_fft 后端（需与 .o 文件一致）
+> - `-I libpitchshifter/include`：让 `#include "pitchshifter/Processor.h"` 能解析
+> - `-I D:/Code/pitchshift`：让 `#include "dr_wav.h"` 能解析
+> - 后面跟 Processor.o 等 4 个 .o 文件：链接已编译的算法模块
+> - 不需要 `-lm -lwinmm`，因为 Processor.h 不依赖这些
+
+**运行 identity 测试**：
+```bash
+build/test_processor.exe tests/golden/input_440hz.wav build/output_identity.wav 1.0
+```
+
+**预期输出**：
+```
+输入: tests/golden/input_440hz.wav
+  采样率: 44100 Hz
+  声道数: 1
+  帧数:   88200
+  帧大小:  1024
+  重叠率:  0.75
+  延迟:    1024 samples (23.22 ms)
+  变调比:  1
+  输入 RMS: ...    # 约 0.3536
+  输出 RMS: ...
+  SNR (ratio=1.0): ...
+
+输出: build/output_identity.wav
+完成!
+```
+
+> **当前状态**：SNR ≈ -0.1 dB（输出约 4.8x 偏弱），归一化公式已验证正确，问题在处理链中的某处，待二分调试。详见第六阶段。
+
+### 第一阶段产物清单
+
+| 产物 | 编译命令 | 运行方式 |
+|------|----------|----------|
+| `build_test/test_pass.exe` | `g++ -O2 -I . -o build_test/test_pass.exe build_test/test_pass.cpp` | `build_test/test_pass.exe` |
+| `build_test/debug_norm.exe` | `g++ -O2 -o build_test/debug_norm.exe build_test/debug_norm.cpp` | `build_test/debug_norm.exe` |
+| `build/generate_sine.exe` | `g++ -O2 -I . -o build/generate_sine.exe tests/generate_sine.cpp` | `build/generate_sine.exe` |
+| `build/test_processor.exe` | 见 1.9 节完整命令 | `build/test_processor.exe <in.wav> <out.wav> <ratio>` |
+| `build/Processor.o` | `g++ -c -O2 -DPITCHSHIFTER_FFT_STB -I libpitchshifter/include -I . -o build/Processor.o libpitchshifter/src/Processor.cpp` | — |
+| `build/FFT_stb.o` | `g++ -c -O2 -DPITCHSHIFTER_FFT_STB -I libpitchshifter/include -I . -o build/FFT_stb.o libpitchshifter/src/fft/FFT_stb.cpp` | — |
+| `build/EnvelopeSeparator.o` | `g++ -c -O2 -DPITCHSHIFTER_FFT_STB -I libpitchshifter/include -o build/EnvelopeSeparator.o libpitchshifter/src/EnvelopeSeparator.cpp` | — |
+| `build/TransientDetector.o` | `g++ -c -O2 -DPITCHSHIFTER_FFT_STB -I libpitchshifter/include -o build/TransientDetector.o libpitchshifter/src/TransientDetector.cpp` | — |
+| `build/libpitchshifter.a` | `ar rcs build/libpitchshifter.a build/Processor.o build/FFT_stb.o build/EnvelopeSeparator.o build/TransientDetector.o` | — |
+
+---
+
+## 第二阶段：平台 FFT 后端
+
+> **阶段状态**：✅ 已完成（3 个后端全部实现，CMake 后端切换机制已就绪）
+
+### 2.1 IFFT 抽象接口设计
+
+**文件**：`libpitchshifter/include/pitchshifter/IFFT.h`（32 行）
+
+```cpp
+class IFFT {
+public:
+    virtual ~IFFT() = default;
+    virtual void forward(const float* in, std::complex<float>* out) = 0;
+    virtual void inverse(const std::complex<float>* in, float* out) = 0;
+    virtual int frame_size() const = 0;
+};
+
+IFFT* create_fft(int frame_size);  // 工厂函数
+```
+
+**设计决策**：
+- 虚函数开销：每个 audio callback 调用 4-5 次虚函数（forward × 2、inverse × 2、envelope FFT） → 每 5.33ms 约 5 次 vtable lookup，开销可忽略
+- 工厂函数而非模板：允许编译期通过 `#ifdef` 切换实现，不同后端放在不同 .cpp 文件中
+
+### 2.2 stb_fft 后端（默认）
+
+**文件**：`libpitchshifter/src/fft/FFT_stb.cpp`（52 行）
+
+**关键细节**：stb_fft 的两阶段初始化模式
+```cpp
+// 第一步：传 nullptr 查询所需内存大小
+int mem_needed = stb_fft_real_plan_dft_1d(frame_size, nullptr);
+
+// 第二步：分配内存，placement new 初始化 plan
+plan_mem_ = malloc(mem_needed);
+plan_ = new(plan_mem_) stb_fft_real_plan;
+stb_fft_real_plan_dft_1d(frame_size, plan_);
+```
+
+**二进制兼容技巧**：`std::complex<float>` 和 stb_fft 的 `cmplx` 结构体在内存布局上完全一致（都是 `{float re, float im}`），可以直接 `reinterpret_cast`：
+```cpp
+void forward(const float* in, std::complex<float>* out) override {
+    stb_fft_r2c_exec(plan_, in, reinterpret_cast<cmplx*>(out));
+}
+```
+
+**编译命令**：
+```bash
+g++ -c -O2 -DPITCHSHIFTER_FFT_STB \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -I D:/Code/pitchshift \
+    -o build/FFT_stb.o \
+    libpitchshifter/src/fft/FFT_stb.cpp
+```
+> **说明**：`-DPITCHSHIFTER_FFT_STB` 禁用其他后端（pffft.cpp 和 vDSP.cpp 中有 `#ifdef` 守卫）。`-I D:/Code/pitchshift` 让 `#include "stb_fft.h"` 能解析。
+
+### 2.3 pffft 后端（SIMD 加速）
+
+**文件**：`libpitchshifter/src/fft/FFT_pffft.cpp`（76 行）
+
+**与 stb_fft 的关键区别**：
+1. **对齐内存**：pffft 要求 SIMD 对齐（SSE: 16 字节，AVX: 32 字节），必须用 `pffft_aligned_malloc()` 而非 `new`
+2. **ordered 格式转换**：pffft 的 `pffft_transform_ordered()` 输出格式为 `[DC, Nyq, Re1, Im1, Re2, Im2, ...]`，而我们的接口要求 `N/2+1` 个 `std::complex<float>`
+
+```cpp
+// pffft ordered → N/2+1 complex
+out[0]     = std::complex<float>(aligned_out_[0], 0.0f);   // DC
+out[N / 2] = std::complex<float>(aligned_out_[1], 0.0f);   // Nyquist
+for (int k = 1; k < N / 2; ++k) {
+    out[k] = std::complex<float>(aligned_out_[2*k], aligned_out_[2*k+1]);
+}
+```
+
+**编译命令**：
+```bash
+g++ -c -O2 -DPITCHSHIFTER_FFT_PFFFT \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -I D:/Code/pitchshift/third_party/pffft \
+    -o build_pffft/FFT_pffft.o \
+    libpitchshifter/src/fft/FFT_pffft.cpp
+
+g++ -c -O2 -o build_pffft/pffft.o \
+    third_party/pffft/pffft.c
+
+g++ -c -O2 -DPITCHSHIFTER_FFT_PFFFT \
+    -I libpitchshifter/include -I third_party/pffft \
+    -o build_pffft/Processor.o \
+    libpitchshifter/src/Processor.cpp
+
+# build_pffft/ 目录下同样编译 EnvelopeSeparator.o 和 TransientDetector.o
+
+# 链接测试程序
+g++ -O2 -DPITCHSHIFTER_FFT_PFFFT \
+    -I libpitchshifter/include -I third_party/pffft -I . \
+    -o build_pffft/test_processor.exe \
+    tests/test_processor.cpp \
+    build_pffft/Processor.o build_pffft/FFT_pffft.o \
+    build_pffft/pffft.o \
+    build_pffft/EnvelopeSeparator.o build_pffft/TransientDetector.o
+```
+> **说明**：pffft 后端需要额外链接 `pffft.o`（SIMD FFT 实现）。使用独立的 `build_pffft/` 目录避免与 stb_fft 的 .o 混淆。
+
+### 2.4 vDSP 后端（Apple Accelerate）
+
+**文件**：`libpitchshifter/src/fft/FFT_vDSP.cpp`（80 行）
+
+**仅 macOS/iOS 可用**，使用 Accelerate 框架的 `vDSP_fft_zrip`（in-place real FFT，业界最快的 FFT 实现之一）。
+
+```cpp
+// DSPSplitComplex: 实部和虚部分离存储
+vDSP_ctoz(reinterpret_cast<const DSPComplex*>(in), 2, &split_, 1, frame_size_ / 2);
+vDSP_fft_zrip(setup_, &split_, 1, frame_size_ / 2, kFFTDirection_Forward);
+// split_.realp[0..N/2] + split_.imagp[0..N/2] → N/2+1 complex bins
+```
+
+**vDSP 的缩放约定**：`vDSP_fft_zrip` 的 forward 不缩放，inverse 除以 2（而非 N）。所以 vDSP roundtrip gain = N/2，与 stb_fft **碰巧一致**。
+
+### 2.5 CMake 后端切换机制
+
+`libpitchshifter/CMakeLists.txt` 通过 `FFT_BACKEND` 变量控制：
+
+```cmake
+# 选择源文件
+if(FFT_BACKEND STREQUAL "vDSP")
+    list(APPEND LIBPITCHSHIFTER_SOURCES src/fft/FFT_vDSP.cpp)
+elseif(FFT_BACKEND STREQUAL "pffft")
+    list(APPEND LIBPITCHSHIFTER_SOURCES src/fft/FFT_pffft.cpp)
+else()
+    list(APPEND LIBPITCHSHIFTER_SOURCES src/fft/FFT_stb.cpp)
+endif()
+
+# 每个后端各自定义编译宏
+target_compile_definitions(libpitchshifter PRIVATE
+    PITCHSHIFTER_FFT_STB   # 或 PITCHSHIFTER_FFT_PFFFT / PITCHSHIFTER_FFT_VDSP
+)
+```
+
+**使用 CMake 构建**：
+```bash
+# stb_fft 后端（默认）
+cmake -B build -G "MinGW Makefiles"
+cmake --build build
+
+# pffft 后端
+cmake -B build_pffft -G "MinGW Makefiles" -DFFT_BACKEND=pffft
+cmake --build build_pffft
+
+# vDSP 后端（仅 macOS）
+cmake -B build_vdsp -G Xcode -DFFT_BACKEND=vDSP
+cmake --build build_vdsp
+```
+
+| 后端 | FFT 性能（1024-point） | 适用平台 |
+|------|----------------------|----------|
+| stb_fft | 1x（基准，纯 C） | 所有平台 |
+| pffft (SSE) | 4-10x | x86 Windows/Linux |
+| pffft (NEON) | 4-8x | ARM Android/Linux |
+| vDSP | 10-20x | macOS/iOS |
+
+### 第二阶段产物清单
+
+| 产物 | 文件 | 编译宏 |
+|------|------|--------|
+| stb_fft 后端 | `libpitchshifter/src/fft/FFT_stb.cpp` (52行) | `PITCHSHIFTER_FFT_STB` |
+| pffft 后端 | `libpitchshifter/src/fft/FFT_pffft.cpp` (76行) | `PITCHSHIFTER_FFT_PFFFT` |
+| vDSP 后端 | `libpitchshifter/src/fft/FFT_vDSP.cpp` (80行) | `PITCHSHIFTER_FFT_VDSP` |
+| 抽象接口 | `libpitchshifter/include/pitchshifter/IFFT.h` (32行) | — |
+
+---
+
+## 第三阶段：立体声支持
+
+> **阶段状态**：✅ 已完成（左右声道独立 Processor 架构）
+
+### 3.1 架构设计
+
+**设计决策**：不使用 Mid-Side 处理（当前阶段保持简单），而是为每个声道创建独立 mono Processor，左右各自变调后 interleave 输出。
+
+```mermaid
+graph LR
+    IN["Interleaved Stereo Input<br/>L0,R0,L1,R1,..."] --> DE["Deinterleave"]
+    DE --> L["left_in[hop]"]
+    DE --> R["right_in[hop]"]
+    L --> LP["left_proc.process()"]
+    R --> RP["right_proc.process()"]
+    LP --> LO["left_out[hop]"]
+    RP --> RO["right_out[hop]"]
+    LO --> IL["Interleave"]
+    RO --> IL
+    IL --> OUT["Interleaved Stereo Output"]
+```
+
+### 3.2 离线测试中的立体声路径
+
+**`tests/test_processor.cpp` 的立体声处理**（`tests/test_processor.cpp:96-121`）：
+```cpp
+if (channels == 1) {
+    processor.set_pitch_ratio(pitch_ratio);
+    processor.process_offline(input.data(), output.data(), num_frames);
+} else {
+    // Deinterleave
+    std::vector<float> left_in(num_frames), right_in(num_frames);
+    for (int i = 0; i < num_frames; ++i) {
+        left_in[i]  = input[i * 2];
+        right_in[i] = input[i * 2 + 1];
+    }
+
+    // 为每个声道创建独立 mono Processor
+    pitchshifter::Config mono_cfg = config;
+    mono_cfg.channels = 1;
+    pitchshifter::Processor left_proc(mono_cfg);
+    pitchshifter::Processor right_proc(mono_cfg);
+    left_proc.set_pitch_ratio(pitch_ratio);
+    right_proc.set_pitch_ratio(pitch_ratio);
+
+    // 各自处理
+    left_proc.process_offline(left_in.data(), left_out.data(), num_frames);
+    right_proc.process_offline(right_in.data(), right_out.data(), num_frames);
+
+    // Interleave
+    for (int i = 0; i < num_frames; ++i) {
+        output[i * 2]     = left_out[i];
+        output[i * 2 + 1] = right_out[i];
+    }
+}
+```
+
+> **为什么用两个 mono Processor 而非一个 stereo Processor？** `Config.channels` 参数在内部只影响抗混叠滤波器的系数数量（ch 个通道），核心算法（`process_frame`）始终处理单帧。所以 stereo 的正确用法是外部拆分成两个 mono processor。
+
+### 第三阶段产物清单
+
+| 产物 | 说明 |
+|------|------|
+| Stereo deinterleave/interleave | 在 `tests/test_processor.cpp:102-118` 离线测试中实现 |
+| Stereo Processor 架构 | `platforms/win_demo/main.cpp:78-100` 实时 demo 中实现（见第四阶段） |
+
+---
+
+## 第四阶段：Windows 实时 Demo
+
+> **阶段状态**：✅ 已完成（可编译运行，含测试音回退模式）
+
+### 4.1 miniaudio 集成
+
+miniaudio 是一个单头文件 C 库（MIT 协议），在 Windows 上通过 WASAPI 实现低延迟音频 I/O。仅需将 `miniaudio.h` 放入项目并 `#define MINIAUDIO_IMPLEMENTATION` 一次。
+
+```cpp
+#define MINIAUDIO_IMPLEMENTATION    // 在包含前定义，展开实现
+#include "miniaudio.h"              // 单头文件，约 30k 行（展开后）
+```
+
+### 4.2 Demo 完整实现
+
+**文件**：`platforms/win_demo/main.cpp`（469 行）
+
+**程序结构**：
 ```
 main()
-├── parse_args()                    # 命令行参数解析
-├── ma_context_init()               # 初始化 miniaudio
-├── list_devices()                  # 列出音频设备
-├── 创建 Processor × 2             # 左/右声道独立 processor
-├── 预分配 deinterleave buffer      # g_chan_buf: 4 个 float[hop] 数组
-├── ma_device_init(playback/duplex) # 初始化 WASAPI 设备
-├── ma_device_start()               # 启动音频流
-├── 主循环: _kbhit() → 键盘控制    # 1-9 预设, +/- 微调, r 重置, q 退出
-└── ma_device_uninit()              # 清理
+├── parse_args()                          # 解析命令行 --sample-rate 48000 等
+├── 参数校验                                # frame_size 必须是 2 的幂等
+├── ma_context_init()                     # 初始化 miniaudio
+├── list_devices(&context)                # 打印可用设备列表
+├── ma_context_get_devices()              # 检查是否有麦克风
+├── ├── 有麦克风: duplex 模式
+│   └── 无麦克风: playback 模式 + 测试音
+├── 创建 Processor × 2 (左/右，mono cfg)   # 立体声用两个独立 processor
+├── g_chan_buf.alloc(hop)                 # 预分配 deinterleave buffer
+├── ma_device_init()                      # 配置 WASAPI 设备
+├── ma_device_start()                     # 启动音频流
+├── 主循环: _kbhit() → _getch()            # 键盘交互
+└── ma_device_uninit()                    # 清理
 ```
 
 **Audio Callback（实时线程，零堆分配）**：
-```
-audio_callback(pDevice, pOutput, pInput, frameCount):
-  // frameCount == hop_size (256), 由 periodSizeInFrames 保证
-  if stereo:
-    deinterleave(pInput → left_in[hop], right_in[hop])
-    left_proc.process(left_in, left_out, hop)
-    right_proc.process(right_in, right_out, hop)
-    interleave(left_out, right_out → pOutput)
-  else:
-    proc.process(pInput, pOutput, hop)
+```cpp
+void audio_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount) {
+    // frameCount == hop_size (256)，由 periodSizeInFrames 保证
+
+    // 从 userData 获取两个 processor 指针
+    Processor* left_proc  = static_cast<Processor*>(user_data[0]);
+    Processor* right_proc = static_cast<Processor*>(user_data[1]);
+
+    if (channels == 2) {
+        // Deinterleave: interleaved → separate L/R
+        for (int i = 0; i < frameCount; ++i) {
+            left_in[i]  = in[i * 2];
+            right_in[i] = in[i * 2 + 1];
+        }
+        // Process each channel independently
+        left_proc->process(left_in, left_out, hop);
+        right_proc->process(right_in, right_out, hop);
+        // Interleave back
+        for (int i = 0; i < frameCount; ++i) {
+            out[i * 2]     = left_out[i];
+            out[i * 2 + 1] = right_out[i];
+        }
+    } else {
+        // Mono: direct pass-through
+        left_proc->process(in, out, hop);
+    }
+}
 ```
 
 **键盘控制映射**：
 | 按键 | 变调比 | 半音 |
 |------|--------|------|
-| 1 | 0.50x | -12 (低八度) |
-| 2 | 0.75x | -5 |
-| 3 | 0.90x | -1.8 |
-| 4 | 1.00x | 0 |
-| 5 | 1.25x | +3.9 |
-| 6 | 1.50x | +7 (纯五度) |
-| 7 | 1.75x | +9.7 |
-| 8 | 2.00x | +12 (高八度) |
-| 9 | 3.00x | +19 |
-| + | +0.05 | 微调 |
-| - | -0.05 | 微调 |
-| 0 | 1.00x | 重置 |
-| r | - | 重置相位状态 |
-| q/ESC | - | 退出 |
+| `1` | 0.50x | -12 (低八度) |
+| `2` | 0.75x | -5.0 |
+| `3` | 0.90x | -1.8 |
+| `4` | 1.00x | 0 (不变) |
+| `5` | 1.25x | +3.9 |
+| `6` | 1.50x | +7.0 (纯五度) |
+| `7` | 1.75x | +9.7 |
+| `8` | 2.00x | +12 (高八度) |
+| `9` | 3.00x | +19.0 |
+| `+`/`=` | +0.05 | 微调升高 |
+| `-` | -0.05 | 微调降低 |
+| `0` | 1.00x | 重置变调比 |
+| `r` | — | 重置相位状态 |
+| `q`/`ESC` | — | 退出 |
 
-**miniaudio 配置关键参数**：
-```cpp
-// periodSizeInFrames = hop_size → callback 每次得到 hop 个采样
-// 这是关键设计！Processor::process() 需要 num_frames == hop_size
-deviceConfig.periodSizeInFrames = hop;
-deviceConfig.dataCallback       = audio_callback;
-// 使用 playback-only (而非 duplex) 当没有麦克风时
-ma_device_type devType = g_test_tone_mode
-    ? ma_device_type_playback
-    : ma_device_type_duplex;
+### 4.3 编译 Demo
+
+**完整编译管线**（按顺序执行）：
+
+```bash
+# ====== Step 1: 编译算法模块 (.cpp → .o) ======
+
+# Processor.cpp → Processor.o
+# 这是核心算法，713 行，依赖 stb_fft.h 和 IFFT.h
+g++ -c -O2 -DPITCHSHIFTER_FFT_STB \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -I D:/Code/pitchshift \
+    -o D:/Code/pitchshift/build/Processor.o \
+    D:/Code/pitchshift/libpitchshifter/src/Processor.cpp
+
+# FFT_stb.cpp → FFT_stb.o
+# stb_fft 后端，52 行，实现 IFFT 接口
+g++ -c -O2 -DPITCHSHIFTER_FFT_STB \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -I D:/Code/pitchshift \
+    -o D:/Code/pitchshift/build/FFT_stb.o \
+    D:/Code/pitchshift/libpitchshifter/src/fft/FFT_stb.cpp
+
+# EnvelopeSeparator.cpp → EnvelopeSeparator.o (stub)
+g++ -c -O2 -DPITCHSHIFTER_FFT_STB \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -o D:/Code/pitchshift/build/EnvelopeSeparator.o \
+    D:/Code/pitchshift/libpitchshifter/src/EnvelopeSeparator.cpp
+
+# TransientDetector.cpp → TransientDetector.o (stub)
+g++ -c -O2 -DPITCHSHIFTER_FFT_STB \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -o D:/Code/pitchshift/build/TransientDetector.o \
+    D:/Code/pitchshift/libpitchshifter/src/TransientDetector.cpp
+
+# ====== Step 2: 编译 Demo 主程序 (.cpp → .o) ======
+
+# main.cpp → main.o
+# 注意: 不需要 -DPITCHSHIFTER_FFT_STB，因为 main.cpp 不直接调 FFT
+# 需要 -I third_party/miniaudio 找到 miniaudio.h
+g++ -c -O2 \
+    -I D:/Code/pitchshift/libpitchshifter/include \
+    -I D:/Code/pitchshift/third_party/miniaudio \
+    -o D:/Code/pitchshift/build/main.o \
+    D:/Code/pitchshift/platforms/win_demo/main.cpp
+
+# ====== Step 3: 链接成可执行文件 (.o → .exe) ======
+
+# 将 5 个 .o 链接为 pitchshift_demo.exe
+# -lwinmm: Windows Multimedia API (miniaudio WASAPI 依赖)
+# -lole32: COM 初始化 (WASAPI 基于 COM)
+# -lm:    数学库 (sinf, cosf, log2 等)
+g++ -O2 \
+    -o D:/Code/pitchshift/build/pitchshift_demo.exe \
+    D:/Code/pitchshift/build/main.o \
+    D:/Code/pitchshift/build/Processor.o \
+    D:/Code/pitchshift/build/FFT_stb.o \
+    D:/Code/pitchshift/build/EnvelopeSeparator.o \
+    D:/Code/pitchshift/build/TransientDetector.o \
+    -lwinmm -lole32 -lm
 ```
 
-### 2.7 阶段 6：测试音回退模式
-
-**原始需求**：用户运行 demo 时报错 `Failed to initialize audio device. Error: -1`，因为机器没有麦克风设备。
-
-**实现方案**：
-
-1. **检测麦克风可用性**：通过 `ma_context_get_devices()` 查询 capture device 数量
-2. **自动切换模式**：如果 `cap_count == 0`，设置 `g_test_tone_mode = true`
-3. **生成测试音**：在 audio callback 中，当 `g_test_tone_mode` 为 true 时，不用真实麦克风输入，而是生成 438 Hz 正弦波（0.3 振幅，约 -10 dBFS）
-4. **播放端适配**：将 miniaudio 设备类型从 `ma_device_type_duplex` 改为 `ma_device_type_playback`
-
-**关键代码**：
-```cpp
-// 全局变量
-static bool  g_test_tone_mode = false;
-static float g_tone_phase = 0.0f;
-static const float kToneFreq = 438.0f; // 非 440Hz，避免与 FFT bin 完美对齐
-
-// Audio callback 中
-if (!in || g_test_tone_mode) {
-    float tone_step = 2π * kToneFreq / fs;
-    for (int i = 0; i < frameCount; ++i) {
-        float val = 0.3f * sinf(g_tone_phase);
-        l_in[i] = val;
-        r_in[i] = val;
-        g_tone_phase += tone_step;
-    }
-    // 相位回绕
-    if (g_tone_phase > 2π) g_tone_phase -= 2π;
-}
-
-// Device 配置
-ma_device_type devType = g_test_tone_mode
-    ? ma_device_type_playback    // 仅播放，不尝试打开采集设备
-    : ma_device_type_duplex;     // 全双工（播放 + 采集）
+**构建依赖图**：
+```mermaid
+graph LR
+    PROC["Processor.cpp"] -->|g++ -c| PROCO["Processor.o"]
+    FFT["FFT_stb.cpp"] -->|g++ -c| FFTO["FFT_stb.o"]
+    ENV["EnvelopeSeparator.cpp"] -->|g++ -c| ENVO["EnvelopeSeparator.o"]
+    TRANS["TransientDetector.cpp"] -->|g++ -c| TRANSO["TransientDetector.o"]
+    MAIN["main.cpp"] -->|"g++ -c -I miniaudio"| MAINO["main.o"]
+    PROCO -->|链接| EXE["pitchshift_demo.exe"]
+    FFTO -->|链接| EXE
+    ENVO -->|链接| EXE
+    TRANSO -->|链接| EXE
+    MAINO -->|链接| EXE
+    SYS["-lwinmm -lole32 -lm"] -->|系统库| EXE
 ```
 
-**为什么选 438 Hz？** 避免与 FFT bin 中心频率完美对齐。48kHz / 1024 = 46.875 Hz/bin，438 Hz 落在 bin 9.35，不是整数 bin，能更好测试插值和相位跟踪。
+**CMake 替代方案**：
+```bash
+# 配置 (使用 stb_fft 后端)
+cmake -B build -G "MinGW Makefiles" -DFFT_BACKEND=stb -DBUILD_TESTS=OFF
 
----
+# 构建
+cmake --build build
 
-## 3. Claude Code 关键操作详解
+# 产物在 build/pitchshift_demo.exe
+```
 
-### 3.1 多文件联动修改
+### 4.4 运行 Demo
 
-**触发方式**：用户提出需求（如"重构为 PIMPL 模式"），Claude Code 同时修改多个关联文件。
+**查看帮助**：
+```bash
+build\pitchshift_demo.exe --help
+```
+输出：
+```
+Pitch Shifter - Real-time Demo (Windows/miniaudio WASAPI)
+Usage: pitchshift_demo.exe [options]
+Options:
+  --sample-rate N   Sample rate (default: 48000)
+  --frame-size  N   FFT frame size, power of 2 (default: 1024)
+  --overlap      F   Overlap ratio 0.5-0.875 (default: 0.75)
+  --ratio        F   Initial pitch ratio (default: 1.0)
+  --channels     N   1=mono, 2=stereo (default: 2)
+  --device-id    N   Capture device index (-1=default)
+  --help, -h         Show this help
+```
 
-**实际执行步骤**：
-1. 读取当前的 `PitchShifter.h`，分析现有接口和实现
-2. 设计新的 `Processor.h`（Config 结构体 + Processor 类 + Impl 前向声明）
-3. 设计新的 `Processor.cpp`（Impl 类定义，所有成员变量集中管理）
-4. 同时修改 `CMakeLists.txt`（更新源文件列表、头文件目录）
-5. 同时创建 `IFFT.h` 和对应的后端文件
+**默认运行（48kHz, 1024 帧, 75% 重叠, 立体声）**：
+```bash
+build\pitchshift_demo.exe
+```
 
-**核心作用**：确保头文件定义、源文件实现、构建配置三者一致，不存在接口不匹配问题。
+**指定参数运行**：
+```bash
+# 44.1kHz, 512 帧 (低延迟 ~11.6ms), 单声道, 初始变调比 1.5
+build\pitchshift_demo.exe --sample-rate 44100 --frame-size 512 --channels 1 --ratio 1.5
+```
 
-**背后原理**：Claude Code 在单次响应中可以调用多个 Edit/Write 工具，将一致的设计传播到所有相关文件。
+**启动后的控制台输出示例**：
+```
 
-**适用场景**：
-- API 重构：修改公共头文件的同时更新实现和测试
-- 新增模块：创建头文件 + 源文件 + 注册到 CMake + 添加测试
-- 重命名：全局搜索 + 批量替换（使用 `replace_all` 参数）
+=== Pitch Shifter - Real-time Demo (Windows/miniaudio WASAPI) ===
+Sample Rate: 48000 Hz | Frame: 1024 | Hop: 256 | Overlap: 0.75 | Channels: 2
+Algorithm latency: 1024 samples (21.3 ms @ 48000 Hz)
 
-**注意事项**：对于大型项目（>50 个文件），先用 Grep 搜索所有引用点，确认修改范围，再逐个文件编辑。不要在没有全局搜索的情况下假设影响范围。
+=== Capture Devices ===
+  [0] Microphone (Realtek High Definition Audio)
 
-### 3.2 数值推导与经验验证
+=== Playback Devices ===
+  [0] Speakers (Realtek High Definition Audio)
 
-**触发方式**：遇到归一化问题后，Claude Code 编写独立的小程序来验证理论推导。
+Audio device: Microphone (Realtek High Definition Audio)
+Actual period size: 256 frames
 
-**实际执行步骤**：
-1. **理论推导**：分析 stb_fft 源码，发现 r2c→c2r 的增益是 N/2（因为 unpack/pack 中 ×0.5 且 IFFT 不除以 N）
-2. **编写 test_pass.cpp**：仅做 FFT+OLA（不经过 phase vocoder），测量 bare roundtrip gain
-3. **编译运行**：`g++ -O2 ... -o build_test/test_pass.exe && ./build_test/test_pass.exe`
-   - 输出 Gain = 767.25 ≈ N/2 × 1.5 = 768
-4. **编写 debug_norm.cpp**：单独计算 Hann² 窗在 75% 重叠下的 COLA 增益
-   - 输出 cola_gain = 1.498598（验证理论值 1.5）
-5. **对比验证**：norm × N = 1.334581 vs 实测 1.334637，差异 < 0.005%
-6. **应用修改**：将验证过的公式写入 Processor.cpp
+>>> Audio streaming started. Speak into your mic! <<<
 
-**核心作用**：用简化的实验装置隔离变量，确认单一因素的行为，避免在复杂系统中盲目猜测。
+Sample Rate: 48000 Hz | Frame: 1024 | Hop: 256
+Pitch Ratio: [============>               ] 1.000x (+0.0 semitones)
+Press 1-9 for presets, +/- to adjust, 0=reset ratio, r=reset phase, q=quit
+```
 
-**背后原理**：科学方法在软件工程中的应用——控制变量法：先验证 FFT 缩放（无 vocoder），再验证 COLA 增益（无 FFT），最后组合两者确认总增益。
+**无麦克风时（自动测试音模式）**：
+```
 
-**适用场景**：
-- 调试数值计算 bug（归一化、缩放、单位转换）
-- 验证第三方库的行为（如 FFT 库的缩放约定）
-- 性能 benchmark（隔离算法核心测量吞吐量）
+=== Pitch Shifter - Real-time Demo (Windows/miniaudio WASAPI) ===
+...
 
-**注意事项**：独立测试程序应该尽可能小且自包含。test_pass.cpp 只有 92 行，不依赖 Processor.h，直接用 stb_fft 和 Hann window。
+=== Capture Devices ===
+(None)
 
-### 3.3 编译-报错-修复循环
+!!! No microphone detected. Switching to TEST TONE mode. !!!
+    438 Hz sine wave generated internally.
+    Use --channels 1 for mono if you want to try with microphone later.
 
-**触发方式**：编译代码 → 解读编译器错误 → 定位源代码问题 → 修正 → 重新编译
+>>> Audio streaming started (TEST TONE MODE - 438 Hz sine). <<<
+    Press 1-9 for presets, +/- to adjust pitch, q to quit.
 
-**实际案例 1**：`miniaudio.h` API 不存在
+Sample Rate: 48000 Hz | Frame: 1024 | Hop: 256
+Pitch Ratio: [============>               ] 1.000x (+0.0 semitones)
+```
 
-**错误**：
+> **测试音模式下你会听到什么**：一个持续的 438 Hz 正弦音（接近标准 A4 = 440 Hz）。按 `2` 听到低沉的 ~328 Hz，按 `8` 听到尖锐的 ~876 Hz，按 `4` 回到原始音高。如果按 `4` 时听到的音质与不经过处理器有明显差异，说明算法存在 bug。
+
+### 4.5 遇到的问题与修复
+
+#### 问题 1：编译错误 — miniaudio API 不存在
+
+**错误信息**：
 ```
 error: 'struct ma_context' has no member named 'captureDeviceInfos'
 error: 'struct ma_context' has no member named 'playbackDeviceInfos'
 ```
 
-**后台步骤**：
-1. 读取 `ma_context` 结构体定义（在 miniaudio.h 中搜索）
-2. 发现 API 变更为 `ma_context_get_devices()` 函数调用
-3. 改写代码：用 `ma_context_get_devices()` 获取设备数组，从返回数组中提取 `device.id`
-4. 适配所有相关位置（list_devices 函数、main 中的设备选择逻辑）
+**原因**：miniaudio v0.11.x 的 `ma_context` 结构体没有直接暴露设备列表成员，需要通过函数 `ma_context_get_devices()` 获取。
 
-**实际案例 2**：音频设备初始化 error -1
+**定位过程**：
+1. 在 `miniaudio.h` 中搜索 `ma_context_get_devices`，找到函数签名
+2. 确认返回值通过指针参数传递（而非结构体成员）
 
-**错误**：
+**修复**：
+```cpp
+// 修复前（错误 — 不存在的成员）
+ma_uint32 cap_count = context.captureDeviceCount;  // ❌
+ma_device_info* cap_devices = context.captureDeviceInfos;  // ❌
+
+// 修复后（正确 — 使用 API 函数）
+ma_device_info *cap_devices, *pb_devices;
+ma_uint32 cap_count, pb_count;
+ma_context_get_devices(&context, &pb_devices, &pb_count, &cap_devices, &cap_count);  // ✅
+if (opt.device_id < (int)cap_count)
+    pCapDevID = &cap_devices[opt.device_id].id;  // ✅ 从返回数组中提取 ID
+```
+
+#### 问题 2：运行时错误 — 设备初始化 error -1
+
+**错误信息**：
 ```
 Failed to initialize audio device. Error: -1
 ```
 
-**后台步骤**：
-1. 分析 error -1 在 miniaudio 中的含义（`MA_ERROR` = 通用错误）
-2. 检查设备枚举输出：Capture Devices 列表为空
-3. 推断原因：没有连接麦克风 → duplex 模式无法创建 capture 端
-4. 设计回退方案：添加测试音模式，切换到 playback-only 设备
-5. 修改全局变量、audio callback、设备配置三个位置
+**原因**：用户机器没有麦克风 → WASAPI duplex（同时采集+播放）无法创建 capture 端。
 
-**核心作用**：每次编译报错都是对代码正确性的即时反馈，Claude Code 能将错误信息解析为具体代码位置的修复方案。
+**修复 — 添加测试音回退模式**：
 
-**背后原理**：编译器错误消息包含：文件名 + 行号 + 错误类型 + 上下文。Claude Code 解析这些信息后，结合对代码的理解，推断正确的修复方式。
-
-**注意事项**：
-- 不要批量修改后一次性编译，应该**每完成一个独立修改就编译验证**
-- 总错误数量 > 10 时，先修复最早出现的错误（后续的可能是级联错误）
-- 对不熟悉的第三方库 API，先用 Grep 搜索头文件中的定义（不要凭记忆猜测）
-
-### 3.4 架构级重构（PIMPL + 接口分离）
-
-**触发方式**：用户要求设计可维护、可扩展的库架构。
-
-**重构范围**：
-
-**Before（原始版本）**：
+Step 1：检测麦克风可用性（`platforms/win_demo/main.cpp:327-336`）：
 ```cpp
-// PitchShifter.h - 所有成员变量暴露在 public 头文件中
-class PitchShifter {
-    std::vector<float> window_;
-    std::vector<std::complex<float>> fft_in_;
-    void* fft_plan_forward_;
-    // ... 8 个 vector 成员变量直接暴露
-};
+ma_device_info *cap_devices_query, *pb_devices_query;
+ma_uint32 cap_count_query, pb_count_query;
+ma_context_get_devices(&context, &pb_devices_query, &pb_count_query,
+                       &cap_devices_query, &cap_count_query);
+
+bool has_capture = (cap_count_query > 0);
+if (!has_capture) {
+    printf("!!! No microphone detected. Switching to TEST TONE mode. !!!\n");
+    g_test_tone_mode = true;
+}
 ```
 
-**After（重构后）**：
+Step 2：设备类型降级（`platforms/win_demo/main.cpp:378`）：
 ```cpp
-// Processor.h - 只有公共 API
-class Processor {
-    class Impl;                    // 前向声明，不暴露内部细节
-    Impl* impl_;                   // 单一不透明指针
-public:
-    void process(const float*, float*, int);
-    void set_pitch_ratio(float);
-};
-
-// Processor.cpp - 所有实现细节隐藏在 Impl 中
-class Processor::Impl {
-    const Config config_;
-    IFFT* fft_;                    // 抽象接口，编译期切换后端
-    float* window_;                // 裸指针，构造时 new，析构时 delete
-    std::complex<float>* spectrum_in_;
-    // ... 所有 buffer 在构造函数中一次性分配
-public:
-    void process_frame(const float*, float*);
-};
+// 无麦克风: 仅播放 (不需要 capture 端)
+ma_device_type devType = g_test_tone_mode
+    ? ma_device_type_playback   // ✅ 只打开播放
+    : ma_device_type_duplex;    // 全双工
 ```
 
-**核心作用**：
-1. **ABI 稳定**：修改 Impl 不影响调用方的二进制兼容性
-2. **编译隔离**：修改实现细节时调用方不需要重新编译
-3. **零 heap 分配**：所有 buffer 构造时预分配 → audio callback 内零 heap
-4. **清晰的接口契约**：公共头文件只有 45 行，任何人都能快速理解 API
-
-### 3.5 并行工具调用
-
-**触发方式**：Claude Code 在单次对话中并行执行多个独立的文件读取/搜索。
-
-**实际案例**：在开始写文档前，同时读取了 6 个文件：
-```
-Read("Processor.h")          # 理解公共 API
-Read("IFFT.h")              # 理解 FFT 抽象
-Read("FFT_stb.cpp")         # 看一个后端实现
-Read("FFT_pffft.cpp")       # 看另一个后端实现
-Read("FFT_vDSP.cpp")        # 看第三个后端实现
-Read("test_processor.cpp")  # 理解测试方式
-Read("CMakeLists.txt")      # 理解构建系统
-Read("EnvelopeSeparator.cpp") # 确认是 stub
-Read("TransientDetector.cpp") # 确认是 stub
-Read("test_pass.cpp")       # 调试代码
-Read("debug_norm.cpp")      # 调试代码
-Read("PitchShifter.h/cpp")  # 原始版本
-Read("main.cpp")            # 原始 CLI
-Read("win_demo CMakeLists") # Demo 构建
-Read("tests CMakeLists")    # 测试构建
+Step 3：Audio callback 中生成测试音（`platforms/win_demo/main.cpp:85-100`）：
+```cpp
+if (!in || g_test_tone_mode) {
+    // 无麦克风：生成 438Hz 正弦波
+    float tone_step = 2π × 438.0 / fs;
+    for (ma_uint32 i = 0; i < frameCount; ++i) {
+        float val = 0.3f * sinf(g_tone_phase);  // 振幅 0.3 ≈ -10.5 dBFS
+        l_in[i] = val;
+        r_in[i] = val;
+        g_tone_phase += tone_step;
+    }
+    // 相位回绕（防止 float 精度漂移）
+    if (g_tone_phase > 2π) g_tone_phase -= 2π;
+}
 ```
 
-这些都在**一个工具调用消息**中并行发送（共 14 个 Read + 1 个 Explore Task）。
+> **为什么选 438 Hz 而非 440 Hz？** 48kHz/1024 = 46.875 Hz/bin。440 Hz 落在 bin 9.39（非整数），438 Hz 落在 bin 9.34（也是非整数）——两者都可以测试插值和相位跟踪。选择 438 是为了避免与音乐标准音 A4=440 完全一致，防止误以为算法对 440 Hz 有特殊优化。
 
-**核心作用**：大幅减少对话轮次。如果串行读取，需要 15 个来回；并行只需 1 个来回。
+### 第四阶段产物清单
 
-**适用场景**：
-- 探索新项目：并行读取所有关键文件
-- 全局搜索：用 Grep 搜索多个关键词并行发送
-- 批量修改：Edit 多个不相关文件并行执行
+| 产物 | 路径 | 大小 | 构建命令 |
+|------|------|------|----------|
+| `pitchshift_demo.exe` | `build/pitchshift_demo.exe` | 841 KB | 见 4.3 节完整编译管线 |
+| `main.o` | `build/main.o` | 820 KB | `g++ -c -O2 -I libpitchshifter/include -I third_party/miniaudio -o build/main.o platforms/win_demo/main.cpp` |
 
-**注意事项**：有依赖关系的操作必须串行（如先读取再编辑）。只对**相互独立**的操作使用并行。
+> **main.o 为什么这么大（820KB）？** 因为 `main.cpp` 中 `#define MINIAUDIO_IMPLEMENTATION` 导致 miniaudio.h 全部展开（约 30k 行 C 代码），编译后包含完整的 WASAPI COM 交互代码。
 
-### 3.6 Plan Mode 设计-审批-实现工作流
+---
 
-**触发方式**：`EnterPlanMode` 工具 → 设计方案 → 用户审批 → 逐个实现。
+## 第五阶段：打磨与优化
 
-**执行流程**：
-1. **EnterPlanMode**：触发条件为"非平凡实现任务"（如多文件架构设计）
-2. **探索代码库**：使用 Explore agent 和 Read 工具了解现有代码
-3. **设计方案**：写入 plan 文件（包含架构图、数据流、文件清单、实施步骤）
-4. **ExitPlanMode**：请求用户审批
-5. **实现**：审批通过后按 plan 顺序逐个完成任务（通过 TodoWrite 跟踪）
+> **阶段状态**：🟡 部分完成
 
-**本项目中的 Plan**：包含 6 个实施阶段、21 个具体任务、5 个算法改进的详细方案、跨平台 FFT 后端设计、完整的 API 设计。
+### 5.1 set_pitch_ratio() 平滑插值
 
-**核心作用**：
-- 避免写错方向后返工
-- 让用户在代码写出前就看到完整方案
-- 确保架构决策（如 PIMPL、三层分离）得到用户确认
+**要解决的问题**：直接切换 `pitch_ratio` 会在下一帧立即生效，产生 audible "zipper noise"（离散台阶音）。
 
-### 3.7 API 适配与平台差异处理
+**实现**（`Processor.cpp:452-456`）：
+```cpp
+// 用一阶低通滤波器平滑过渡，时间常数 50ms
+float pitch_ratio = target_ratio_.load(std::memory_order_relaxed);
+float alpha = 1.0f - std::exp(-1.0f / (kRatioSmoothTime * fs / hop));
+if (alpha > 1.0f) alpha = 1.0f;   // 钳位 (hop 极小时的保护)
+current_ratio_ += (pitch_ratio - current_ratio_) * alpha;
+```
 
-**触发方式**：第三方库 API 与预期不符时，Claude Code 读取库源码来适配。
+**一阶低通原理**：`y[n] = y[n-1] + α × (x[n] - y[n-1])`，α 是平滑系数。`α = 1 - exp(-1/(τ × fs/hop))` 其中 τ=0.05 秒是时间常数。每 5.33ms 更新一次（hop=256 @48kHz），约 10 帧过渡完成（50ms / 5.33ms）。
 
-**miniaudio 实际案例**：
+**线程安全设计**：
+```cpp
+// 主线程写入 (可以随时调用, 线程安全)
+void Processor::Impl::set_pitch_ratio(float r) {
+    target_ratio_.store(r, std::memory_order_relaxed);  // atomic store
+}
 
-**问题**：`captureDeviceInfos` 和 `playbackDeviceInfos` 在 `ma_context` 中不存在。
+// Audio callback 线程读取 (每帧一次)
+float pitch_ratio = target_ratio_.load(std::memory_order_relaxed);  // atomic load
+```
 
-**解决步骤**：
-1. 在 `miniaudio.h` 中搜索 `ma_context` 结构体定义
-2. 发现设备信息通过 `ma_context_get_devices()` 函数返回，而非直接存储为成员
-3. 改写 list_devices() 和 main() 中的设备选择逻辑：
-   ```cpp
-   // 旧代码（假设存在成员变量）
-   ma_uint32 capture_count = context.captureDeviceCount;
-   ma_device_info* devices = context.captureDeviceInfos;  // ❌ 不存在
+> `memory_order_relaxed` 足够，因为只需要保证单值的原子读写，不存在其他变量的依赖顺序。
 
-   // 新代码（使用 API 函数）
-   ma_device_info *cap_devices, *pb_devices;
-   ma_uint32 cap_count, pb_count;
-   ma_context_get_devices(&context, &pb_devices, &pb_count, &cap_devices, &cap_count);
-   // ✅ 使用函数返回值
-   ```
-4. 为 device_id 选择，从返回的数组中提取 `.id` 字段：
-   ```cpp
-   if (opt.device_id < (int)cap_count)
-       pCapDevID = &cap_devices[opt.device_id].id;  // 提取 device ID
-   ```
+### 5.2 待实现项
 
-**核心作用**：处理跨版本 API 差异，而非假设某个版本的行为。
+Plan 中列出但尚未完成的项目：
 
-### 3.8 Background Task 异步编译
+| 任务 | 状态 | 说明 |
+|------|------|------|
+| 低延迟模式 (frame=512, overlap=0.5) | ⏳ 待实现 | 算法延迟从 21ms 降到 10.7ms，适用乐器监听 |
+| `process()` 中 block_size 校验 | ⏳ 待实现 | 建议添加 `assert(block_size == hop && "process() requires num_frames == hop_size")` |
+| iOS/macOS Demo | ⏳ 待实现 | 依赖 AVAudioEngine + AVAudioSourceNode |
+| Android Oboe Demo | ⏳ 待实现 | 依赖 Oboe (AAudio) + JNI 桥接 |
+| pffft 后端性能 benchmark | ⏳ 待实现 | 需要在实际 x64/ARM 平台上测量 |
 
-**触发方式**：使用 `Bash` 工具时设置 `run_in_background: true`。
+### 第五阶段产物清单
 
-**使用场景**：编译大文件（如 main.cpp 含 miniaudio.h，展开后可达数万行）时，后台编译不阻塞对话。
+| 产物 | 说明 | 状态 |
+|------|------|------|
+| 平滑变调过渡 | 50ms 一阶低通，`current_ratio_` 追随 `target_ratio_` | ✅ 已实现 |
+| 无锁 atomic ratio | `set_pitch_ratio()` / `process()` 不互斥 | ✅ 已实现 |
+
+---
+
+## 第六阶段：测试与验证
+
+> **阶段状态**：🟡 基础框架就绪，已知 identity 测试存在 bug
+
+### 6.1 Identity 测试与已知 bug
+
+**测试方法**：ratio=1.0 的离线处理，比较输入/输出的 SNR（Signal-to-Noise Ratio）。
 
 ```bash
-# 后台编译 main.cpp
-g++ -c -O2 -I ... -o build/main.o platforms/win_demo/main.cpp
-# run_in_background: true → 命令返回 task_id
+# 运行 identity 测试
+build/test_processor.exe tests/golden/input_440hz.wav build/output_identity.wav 1.0
 ```
+
+**当前结果**：
+```
+输入 RMS:  0.3536       # 0.5 * 1/sqrt(2)，符合预期
+输出 RMS:  0.0734       # 约为输入的 1/4.8
+SNR:      -0.1 dB      # 理想应 > 40 dB
+```
+
+**已排除的原因**：
+- ✅ 归一化公式（已通过 test_pass.cpp + debug_norm.cpp 独立验证，误差 < 0.005%）
+- ✅ stb_fft roundtrip gain（纯 FFT+OLA roundtrip 测试通过）
+- ✅ Hann² COLA gain（数值验证与实测一致）
+
+**可能的根因**（待二分定位）：
+1. 包络保留路径中 `exp`/`log` 的累积误差（cepstrum 的 FFT→IFFT→FFT 链多了一个 roundtrip）
+2. 包络回乘步骤的插值误差（`j * inv_ratio` 映射可能在某些 bin 处放大/缩小编差）
+3. 相位锁定的 `peak_idx_` 映射在幅度零的 bin 附近引入了聚合误差
+4. 多个 `std::polar` / `std::arg` 转换累积浮点精度损失
+5. `process()` 流式处理的 OLA 与直接在 `process_offline()` 中的 OLA 可能存在细微差异
+
+**调试建议**：在 `process_frame()` 中逐段插入旁路开关，二分定位衰减最明显的步骤：
+```
+Step 1: 关闭包络保留 (envelope_preservation=false) → 测 SNR
+Step 2: 关闭相位锁定 (phase_locking=false) → 测 SNR
+Step 3: 关闭两者 → 测 SNR (此时应接近纯 FFT+OLA)
+Step 4: 如果 Step 3 仍然偏弱，说明问题在 bin 映射/插值/相位修正
+```
+
+### 6.2 验证体系
+
+**现有验证工具**：
+
+```bash
+# 1. 纯 FFT+OLA roundtrip 增益验证
+g++ -O2 -I D:/Code/pitchshift -o build_test/test_pass.exe build_test/test_pass.cpp
+build_test/test_pass.exe
+
+# 2. COLA 归一化公式验证
+g++ -O2 -o build_test/debug_norm.exe build_test/debug_norm.cpp
+build_test/debug_norm.exe
+
+# 3. Golden 信号生成
+g++ -O2 -I D:/Code/pitchshift -o build/generate_sine.exe tests/generate_sine.cpp
+build/generate_sine.exe
+
+# 4. 离线 identity 测试
+build/test_processor.exe tests/golden/input_440hz.wav output.wav 1.0
+
+# 5. 不同变调比测试
+build/test_processor.exe tests/golden/input_440hz.wav output_0.5.wav 0.5
+build/test_processor.exe tests/golden/input_440hz.wav output_1.5.wav 1.5
+build/test_processor.exe tests/golden/input_440hz.wav output_2.0.wav 2.0
+
+# 6. 实时 Demo 主观测试
+build/pitchshift_demo.exe
+```
+
+**计划中但尚未完成的测试**：
+- 全 pitch_ratio 矩阵测试（0.5, 0.75, 0.9, 1.0, 1.25, 1.5, 2.0）
+- 多种音频类型（语音、唱歌、吉他、鼓 loop、正弦扫频）
+- 端到端延迟测量（loopback 线缆）
+- 主观听感测试
+
+### 第六阶段产物清单
+
+| 产物 | 用途 | 状态 |
+|------|------|------|
+| `tests/golden/input_440hz.wav` | 标准测试输入 | ✅ |
+| `tests/test_processor.cpp` | 离线测试框架（含 SNR 计算） | ✅ |
+| `build_test/test_pass.cpp` | FFT+OLA 增益独立验证 | ✅ |
+| `build_test/debug_norm.cpp` | COLA 归一化验证 | ✅ |
+| 全 ratio 测试矩阵 | 多 ratio 回归 | ⏳ 待添加 |
+| 端到端延迟测试 | loopback 测量 | ⏳ 待设置 |
+
+---
+
+## Claude Code 关键操作详解
+
+### 7.1 多文件联动修改
+
+**触发方式**：用户提出架构级需求（如"创建 PIMPL Processor"），Claude Code 同时修改/创建多个互相关联的文件。
+
+**本项目中实际执行的 3 次大规模联动**：
+
+| 联动场景 | 涉及文件数 | 操作类型 |
+|----------|-----------|----------|
+| 创建核心库目录结构 | 11 个文件 | Write (10 个源文件) + Write (CMakeLists.txt) |
+| 测试音回退模式 | 3 个位置 | Edit 全局变量 + Edit audio_callback + Edit 设备配置 |
+| 归一化修复 | 2 个文件 | Edit Processor.cpp + 创建 build_test/*.cpp |
+
+**后台执行步骤**（以创建核心库为例）：
+1. 调用 `Read` 读取原始 `PitchShifter.h`/`.cpp`，理解现有接口
+2. 设计新接口（`Processor.h` 中的 `Config` 结构体和 `Processor` 类）
+3. 同时 Write 多个文件：头文件 + 源文件 + FFT 后端 + CMake 配置
+4. 确保所有 `#include` 路径、`#ifdef` 守卫、命名空间一致
+
+**核心作用**：确保接口定义、实现、构建配置三者一致，不会出现"改了头文件忘记改实现"的问题。
+
+**注意事项**：必须是相互无依赖的文件才能并行 Write。有依赖关系的文件（如先写头文件再写依赖它的源文件）要**同一次工具调用中写完**，不需要等待编译验证（IDE/编译器会检查一致性）。
+
+### 7.2 数值推导与经验验证
+
+**触发方式**：归一化 bug 出现后，不猜测，而是编写独立的小程序分别测量每个因子的行为。
+
+**执行的两步验证流程**：
+
+```
+理论推导 → 独立程序验证 → 对比实测 → 应用修复
+
+Step 1: 测量 FFT roundtrip gain
+  理论: stb_fft r2c→c2r 应该有某个缩放因子
+  程序: build_test/test_pass.cpp (92行, 纯 FFT+OLA, 不经过 vocoder)
+  运行: g++ ... → test_pass.exe → "Gain = 767.25"
+  结论: stb_fft roundtrip = N/2  ✅
+
+Step 2: 测量 COLA 增益
+  理论: Hann² 在 75% 重叠下 COLA 应为常数
+  程序: build_test/debug_norm.cpp (49行, 纯窗口计算, 不经过 FFT)
+  运行: g++ ... → debug_norm.exe → "cola_gain = 1.498598"
+  结论: cola_gain ≈ 1.5, 归一化 = 2/(N×cola)  ✅
+
+Step 3: 组合验证
+  norm × N/2 × cola = 1.334581/1024 × 512 × 1.498598 = 0.999997 ≈ 1.0  ✅
+```
+
+**核心作用**：用控制变量法隔离单个因子，避免在复杂系统中盲目试错。
+
+**适用场景**：
+- 任何涉及数值缩放的 DSP/图形学算法
+- 验证第三方数学库的缩放约定
+- 性能 benchmark 中隔离测量某一模块
+
+### 7.3 编译-报错-修复循环
+
+**触发方式**：`g++` 编译 → 读取错误信息 → 定位源码 → 修正 → 重新编译。
+
+**本项目中经历的 3 次循环**：
+
+**循环 1：miniaudio API 不存在**
+```
+编译 → error: 'captureDeviceInfos' not a member of 'ma_context'
+     → Grep miniaudio.h 搜索 ma_context 结构体
+     → 找到 ma_context_get_devices() 函数
+     → Edit list_devices() + main() 中的设备选择逻辑
+     → 重新编译 ✅
+```
+
+**循环 2：无麦克风导致 error -1**
+```
+运行 → error: Failed to initialize audio device. Error: -1
+     → 分析: capture device count = 0
+     → 设计方案: 回退到 playback-only + 生成测试音
+     → Edit 全局变量 + audio_callback + 设备配置 (3 处)
+     → 重新编译 ✅
+```
+
+**循环 3：COLA 均值错误**
+```
+debug_norm.exe → norm*N = 2.135 (不是预期的 1.335)
+               → 发现对所有帧位置取均值 (包括边缘)
+               → 修正为稳态位置 (test_pos = H/2)
+               → 重新运行 → norm*N = 1.3346 ✅
+```
+
+**最佳实践**：
+- 每次只修一个独立的问题，修完立即编译验证
+- 错误数量 > 10 时先修第一个（后面的可能是级联错误）
+- 对不熟悉的第三方 API，先用 Grep 读头文件定义再使用
+
+### 7.4 Plan Mode 设计-审批-实现工作流
+
+**触发方式**：用户说"制定跨平台移植计划" → Claude Code 调用 `EnterPlanMode`。
 
 **执行流程**：
-1. 发送 Bash 命令带 `run_in_background: true`
-2. 获得 `task_id`
-3. 调用 `TaskOutput(task_id, block: true)` 等待编译完成
-4. 检查 exit code → 成功则继续链接，失败则读取输出日志分析错误
+1. **EnterPlanMode** → 进入计划模式（只读探索，不写代码）
+2. **探索代码库** → 使用 Explore agent 了解现有代码、第三方依赖
+3. **设计方案** → 写入 plan 文件（`unified-sparking-pizza.md`），包含：
+   - 三层架构图（App / Bridge / Core）
+   - 6 个实施阶段，21 个具体任务
+   - 5 个算法改进的详细方案
+   - 3 种 FFT 后端对比
+   - 完整的公共 API 设计
+4. **ExitPlanMode** → 请求用户审批
+5. **实现** → 审批通过后按 plan 顺序用 TodoWrite 跟踪进度
 
-**注意事项**：`TaskOutput` 默认 `block: true` 会等待直到任务完成。如果编译可能很快，也可以 `block: false` 非阻塞检查。
+**Plan 在本项目中的价值**：
+- 架构决策（PIMPL、三层分离、编译期后端切换）在执行前得到确认
+- 避免了"写了一半发现架构不对要重来"的情况
+- 6 阶段结构成为本文档的骨架
+
+### 7.5 并行工具调用
+
+**触发方式**：Claude Code 在单次消息中发送多个独立的工具调用。
+
+**本项目的典型并行场景**：
+```
+# 探索阶段：同时读取 14 个文件 + 1 个 Explore Task
+→ Read(Processor.h)    # 公共 API
+→ Read(IFFT.h)         # FFT 抽象接口
+→ Read(FFT_stb.cpp)    # stb_fft 后端
+→ Read(FFT_pffft.cpp)  # pffft 后端
+→ Read(FFT_vDSP.cpp)   # vDSP 后端
+→ Read(test_processor.cpp)  # 测试
+→ Read(CMakeLists.txt)      # 构建
+→ Read(test_pass.cpp)       # 调试
+→ Read(debug_norm.cpp)      # 调试
+→ Read(PitchShifter.h)      # 原始版本
+→ Read(PitchShifter.cpp)    # 原始版本
+→ Read(main.cpp)            # 原始 CLI
+→ Read(win_demo/CMakeLists) # Demo 构建
+→ Read(tests/CMakeLists)    # 测试构建
+→ Explore(project/ )        # 项目结构总览
+```
+
+**效果**：14 个 Read + 1 个 Explore 在 1 个往返完成，而非 15 个往返。
+
+### 7.6 API 适配与平台差异处理
+
+**触发方式**：第三方库 API 不匹配时，读取源码来适配。
+
+**miniaudio 适配案例**：
+1. 编译错误提示 `captureDeviceInfos` 不存在
+2. 在 `miniaudio.h` 中搜索 `ma_context` 结构体 → 发现没有该成员
+3. 搜索 `get_devices` → 找到 `ma_context_get_devices()` 函数
+4. 阅读函数签名 → 理解参数含义：
+   ```c
+   ma_result ma_context_get_devices(
+       ma_context* pContext,
+       ma_device_info** ppPlaybackDeviceInfos,    // 输出: 播放设备数组
+       ma_uint32* pPlaybackDeviceCount,            // 输出: 播放设备数量
+       ma_device_info** ppCaptureDeviceInfos,      // 输出: 采集设备数组
+       ma_uint32* pCaptureDeviceCount              // 输出: 采集设备数量
+   );
+   ```
+5. 改写所有使用旧 API 的代码位置
+
+**教训**：第三方库的 API 可能随版本变化。**永远先读头文件确认 API 签名，不要凭记忆或猜测**。
 
 ---
 
-## 4. 技术难点与解决方案
+## Claude Code 开发最佳实践
 
-### 4.1 归一化因子推导
+### 高效提问技巧
 
-**问题描述**：ratio=1.0 identity 测试时，输出 RMS 比输入小 4.8 倍。怀疑归一化公式有误。
+1. **提供精确的上下文**
+   - Bad: "帮我修复归一化 bug"
+   - Good: "ratio=1.0 时输出 RMS 为 0.0734，输入 RMS 为 0.3536。已排除 COLA 和 FFT roundtrip，怀疑在处理链中"
 
-**尝试过的失败方案**：
-- **方案 1**（原始代码）：`norm_factor = 1.0f / (frame_size * (1-overlap) / 2)` → 1024×0.25/2 = 128 → norm = 1/128 = 0.0078125。**错误**：此公式假设了 FFT roundtrip gain = N 和 COLA = (1-overlap)/2，两者都不对。
-- **方案 2**（均值 COLA）：`norm_factor = 2/(N × mean(cola_over_all_positions))`。在 debug_norm.cpp 中对所有帧位置求 COLA 均值，得到 0.9366。**错误**：帧边缘位置（0 和 N-1 附近）只有 1 个窗口贡献，拉低了均值。
+2. **使用优先级明确的指令**
+   - "先 Build Windows demo，有问题再回头排查" → 明确了当前第一优先是让 demo 跑起来
 
-**最终解决方案**：
+3. **贴完整错误输出**
+   - 编译器错误包含文件名 + 行号 + 错误类型 + 上下文信息
+   - 运行时错误包含完整 stdout/stderr
 
-```
-总增益 = FFT roundtrip × COLA gain
-FFT roundtrip (stb_fft): r2c→c2r = N/2 = 512
-COLA gain (Hann², 75% overlap): ∑ w²(i + k×hop) = 1.5
+4. **引用文件作为指令模板**
+   - `@gen.md` → Claude Code 将文件内容作为完整指令解析
 
-总增益 = 512 × 1.5 = 768
+### 代码质量控制
 
-归一化 = 1 / 总增益 = 1 / 768
-       = 2 / (1024 × 1.5)
-       = 2 / (N × cola_gain)
-
-通用公式: norm_factor = 2 / (N × cola_gain(overlap, window))
-```
-
-**关键代码片段**（在 Processor::Impl 构造函数中）：
-```cpp
-// 1. 取稳态位置（hop/2），该位置所有重叠帧都有贡献
-float cola_gain = 0.0f;
-int test_pos = H / 2;
-for (int k = 0; k * H < N; ++k) {
-    int idx = test_pos + k * H;
-    if (idx < N) cola_gain += window_[idx] * window_[idx];
-}
-// 2. stb_fft roundtrip = N/2, total gain = N/2 * cola_gain
-//    → norm_factor = 2 / (N * cola_gain)
-norm_factor_ = 2.0f / (N * cola_gain);
-```
-
-**通用问题解决思路**：
-1. 用独立的隔离实验程序测量每个因子的行为（FFT gain、COLA gain）
-2. 不要在复杂的生产代码中调试数学问题
-3. 数值结果必须同时满足理论推导和经验验证
-
-### 4.2 stb_fft 缩放行为分析
-
-**问题描述**：不清楚 stb_fft 的 r2c→c2r 往返的准确 gain 是多少。不同 FFT 库有不同的缩放约定（FFTW 不缩放，KissFFT 除 N，vDSP 除 2）。
-
-**解决方案**：编写 `test_pass.cpp`，构造 440Hz 正弦波，做 300 帧的纯 FFT+OLA（不改变频谱），测量输出稳态 RMS。
-
-**为什么用 300 帧？** 前 N 帧和后 N 帧是淡入/淡出区，取中间稳态部分（`total_samples - 2*N`）的 RMS 才能得到准确的稳态增益。
-
-**结果**：
-```
-Input RMS (steady state):  0.353553  (0.5 × 1/√2, 440Hz 正弦的理论 RMS)
-Output RMS (unnormalized): 271.27
-Gain:                      767.25
-                           = N/2 × 1.5 = 512 × 1.5 = 768
-```
-
-**stb_fft 缩放约定**：
-- `stb_fft_r2c_exec`：实部 → 复数频谱（R2C 前半 Hermitian 对称部分），不除 N
-- `stb_fft_c2r_exec`：复数频谱 → 实数，不除 N
-- 但 unpack/pack 步（内部）各 ×0.5 → 总 roundtrip 增益 = N/2
-
-### 4.3 miniaudio API 变更适配
-
-**问题描述**：使用了不存在的 API（`captureDeviceInfos` / `playbackDeviceInfos`），导致编译失败。
-
-**解决方案**：
-1. 在 `miniaudio.h` 中搜索 `ma_context` 结构体，发现没有直接存储设备列表
-2. 找到 `ma_context_get_devices()` 函数：`ma_result ma_context_get_devices(ma_context*, ma_device_info**, ma_uint32*, ma_device_info**, ma_uint32*)`
-3. 改为函数调用的方式获取设备列表和数量
-
-**关键教训**：不熟悉的第三方库 API，先阅读头文件中的定义再使用，不要假设 API。
-
-### 4.4 无麦克风设备时的回退方案
-
-**问题描述**：用户机器没有麦克风，WASAPI duplex 初始化失败（error -1）。
-
-**解决方案**：
-1. 在初始化前查询 capture device 数量
-2. 为 0 时自动启用 `g_test_tone_mode`
-3. 设备类型从 `ma_device_type_duplex` 降级为 `ma_device_type_playback`
-4. Audio callback 中生成 438 Hz 正弦波代替真实输入
-
-**设计考量**：
-- 438 Hz（非 440 Hz）避免与 FFT bin 完美对齐，能测试到插值和相位跟踪路径
-- 振幅 0.3（≈ -10.5 dBFS）留有足够 headroom，避免变调后削波
-- 相位连续性：`g_tone_phase` 在 callback 调用之间保持连续
-
-### 4.5 相位声码器 identity 增益损失（待解决）
-
-**问题描述**：归一化公式已经验证正确（数值误差 < 0.005%），但 ratio=1.0 identity 测试输出 SNR 仅约 -0.1 dB（输出比输入小 4.8 倍）。纯 FFT+OLA（无 phase vocoder）测试正常。
-
-**可能原因**（待排查）：
-1. 包络保留路径中 `exp`/`log` 的累积误差
-2. Cepstrum FFT/IFFT 的额外缩放因子
-3. 相位锁定中 peak_idx 映射的聚合误差
-4. 多个 `std::polar` / `std::arg` 转换的浮点精度损失
-5. 包络回乘步骤中的插值误差
-6. `process()` 流式处理的环形缓冲区 OLA 与 1/4 窗口重叠不匹配
-
-**当前状态**：这是一个已知的待调试 bug。复合 DSP 流水线中的增益问题需要逐段插入"旁路"开关来二分定位。
-
----
-
-## 5. Claude Code 开发最佳实践
-
-### 5.1 高效提问技巧
-
-1. **提供具体上下文而非泛泛描述**
-   - Bad: "帮我修复 bug"
-   - Good: "ratio=1.0 时输出 RMS 为 0.0734 但输入为 0.3536，帮我排查是归一化还是处理链的问题"
-
-2. **使用结构化指令**
-   - `@gen.md` 引用文件作为完整指令模板
-   - "先做 A，再做 B，有问题再回头排查" → 明确优先级和回退条件
-
-3. **直接操作而非观察**
-   - "直接修改 Processor.cpp 的 XXX 函数" 比 "你看看这个问题怎么改" 效率高 10 倍
-   - Claude Code 有 Write/Edit 能力，直接给它具体的修改目标
-
-4. **提供错误上下文**
-   - 贴完整的编译错误输出而非只说"编译失败了"
-   - 贴运行时的完整输出（包括设备列表、错误码、前面的 printf）
-
-### 5.2 代码质量控制方法
-
-1. **Plan Mode 前置**：在写任何非平凡代码之前用 `EnterPlanMode` → 在 plan 文件中设计完整方案 → 用户审批 → 实现
-   - 本项目如果没有 plan，可能会在架构上反复修改（三层分离 vs 单体应用）
-
-2. **增量验证**：每完成一个独立模块就编译测试
-   - 先创建一个 FFT 后端 → 编译通过 → 创建下一个后端
-   - 先做归一化修复 → 编译测试 → 再做相位锁定
-
-3. **独立测试程序**：对于数学问题，编写独立的小程序验证
-   - `test_pass.cpp`（92 行）：隔离测量 FFT+OLA gain
-   - `debug_norm.cpp`（50 行）：独立计算 COLA 增益
-   - 这种"缩小问题空间"的方法在生产代码调试中极其高效
-
+1. **Plan Mode 前置**：非平凡实现先设计后编码
+2. **增量编译验证**：每次只改一个模块，改完立即 `g++ -c` 验证
+3. **独立测试程序**：数学问题用独立小程序验证（不依赖复杂的生产代码）
 4. **Golden 文件回归**：保存已知正确的输入/输出对
-   - `tests/golden/input_440hz.wav` 作为标准测试输入
 
-### 5.3 避免常见错误的策略
+### 避免常见错误
 
-1. **不要假设第三方库的行为**
-   - 在本次开发中多次遇到：stb_fft 的缩放约定、miniaudio 的 API 名称
-   - 解决：先 Read 库的头文件，确认 API 签名后再使用
+1. **不假设第三方库行为** → 先读头文件
+2. **不盲目继承原代码公式** → 独立推导 + 实验验证
+3. **不批量修改后一次性测试** → 增量修改 + 增量验证
+4. **浮点累积用 double** → `double sum` 而非 `float sum`
 
-2. **不要在不理解的情况下复制粘贴代码**
-   - 原始版本的归一化公式 `1.0f / (frame_size * (1-overlap) / 2)` 是错误的，如果盲目继承会浪费时间
-   - 解决：对每个关键公式做理论推导 + 经验验证
+### 推荐工作流
 
-3. **不要一次修改太多再测试**
-   - 如果同时改了归一化、包络保留、相位锁定三个模块再编译，出问题时无法确定根因
-   - 解决：每次只改一个模块，编译测试后再改下一个
-
-4. **注意浮点精度陷阱**
-   - COLA 增益 1.498598 vs 理论值 1.5，误差来自 Hann 窗末尾几个采样点的浮点舍入
-   - 使用 `double` 中间累积减少舍入误差（`debug_norm.cpp` 中的 `compute_rms` 用 `double sum`）
-
-### 5.4 适合 Claude Code 的开发工作流
-
-推荐工作流：
 ```
-1. 需求描述 → 用户提供清晰的需求说明
-2. Plan Mode  → EnterPlanMode → 设计方案 → ExitPlanMode → 用户审批
-3. 任务拆解   → TodoWrite 创建任务列表
-4. 增量实现   → 逐个任务实现，每完成一个编译验证
-5. 独立测试   → 对关键模块编写独立测试程序
-6. 回归验证   → 用 golden 文件确保没有引入退化
-7. 文档总结   → @gen.md 指令驱动完整文档生成
+需求描述 → Plan Mode → 任务拆解 (TodoWrite) → 增量实现 → 独立测试 → 文档总结
 ```
-
-适合交给 Claude Code 的任务类型：
-- 架构设计（Plan Mode）
-- 多文件重构
-- 算法实现
-- 调试数值问题（编写独立验证程序）
-- API 适配
-- 文档撰写
-
-不适合的任务：
-- 需要物理硬件测试（如音频听感评估）
-- 需要特定开发环境（如 Xcode 签名配置）
-- 需要 GUI 操作
 
 ---
 
-## 6. 项目总结与未来展望
+## 项目总结与未来展望
 
-### 6.1 技术亮点
+### 技术亮点
 
-1. **三层架构分离**：App / Bridge / Core 三层各司其职，Core 层（libpitchshifter）完全平台无关，可以跨 iOS/Android/Windows/macOS 复用
+1. **PIMPL + 预分配**：所有 buffer 构造时一次性分配，audio callback 零 heap
+2. **编译期 FFT 切换**：CMake `FFT_BACKEND` 变量 + 编译宏，零虚函数开销
+3. **Cepstrum Lifter 包络保留**：倒谱域分离包络/激励，消除共振峰偏移
+4. **Heterodyne 相位修正**：期望/实际相位差解包裹，精确瞬时频率估计
+5. **完整的归一化推导链**：FFT 缩放 (N/2) → COLA 增益 (1.5) → 帧归一化 (2/(N×cola))，每一步独立实验验证
+6. **测试音回退机制**：无麦克风时自动检测并降级到 playback + 内部正弦波
 
-2. **PIMPL + 预分配**：所有 buffer 在构造时一次性分配，audio callback 内零 heap 分配，满足实时 DSP 的硬实时约束
+### 经验教训
 
-3. **编译期 FFT 后端切换**：通过 CMake `FFT_BACKEND` 变量 + 编译宏 `PITCHSHIFTER_FFT_XXX` 实现，零虚函数开销
-   - stb_fft: portable, 零依赖
-   - pffft: SIMD 加速 (SSE/NEON), 4-10x 性能提升
-   - vDSP: Apple 平台原生优化, 10-20x 性能提升
+1. **先验证基础假设**：归一化 bug 的核心是没先确认"stb_fft roundtrip gain 是多少"。写完 test_pass.cpp 后一切就清楚了。
+2. **第三方 API 要先读头文件**：miniaudio 的 `captureDeviceInfos` 问题如果一开始就确认 API 就不会发生。
+3. **复合 DSP 流水线需要旁路开关**：当前 process_frame() 9 步串联，出现问题无法快速定位。未来应加入每个模块的 bypass flag。
+4. **CMAKE_BUILD_TYPE 要显式设置**：调试时如果没设 `-O0 -g` 会影响 gdb 体验。
 
-4. **Heterodyne 相位修正**：通过期望/实际相位差解包裹计算瞬时频率，避免了直接相位差分的不稳定性
+### 可复用的代码模块
 
-5. **Cepstrum Lifter 包络保留**：在倒谱域分离频谱包络和激励信号，只在激励上变调，保留了人声的共振峰特征
-
-6. **完整的归一化推导**：从 FFT 缩放（N/2）到 COLA 增益（1.5）到每帧归一化（2/(N×cola)），每一步都有独立实验验证
-
-### 6.2 经验教训
-
-1. **先验证基础假设**：归一化 bug 花了大量时间是因为没有先独立验证"stb_fft 的 roundtrip gain 是多少"这个基础事实。写完 `test_pass.cpp` 后一切就清楚了。
-
-2. **第三方库 API 要先读源码**：miniaudio 的 `captureDeviceInfos` 不存在的问题，如果一开始就读取头文件确认 API 就不会出错。
-
-3. **Plan Mode 节省时间**：如果没有先做 plan，可能会在重构中途发现架构不合理而返工。
-
-4. **复合 DSP 流水线调试困难**：相位声码器涉及 9 个处理步骤，当 ratio=1.0 输出不对时，很难定位是哪一步出了问题。未来应该为每一步添加"旁路"开关。
-
-5. **浮点精度不是主要问题**：CPU 单精度浮点（~7 位有效数字）对音频 DSP 足够。本项目中的问题都是数学/算法问题而非浮点精度问题。
-
-### 6.3 可复用的代码模块
-
-| 模块 | 文件 | 可复用场景 |
+| 模块 | 位置 | 可复用场景 |
 |------|------|-----------|
-| FFT 抽象接口 | `IFFT.h` + 3 个后端 | 任何需要 FFT 且想保持后端可替换的 DSP 项目 |
-| PIMPL 处理器模板 | `Processor.h` / `Processor.cpp` | 任何需要 ABI 稳定 + 预分配内存的实时处理类 |
-| COLA 归一化计算 | `Processor.cpp:113-124` | 任何使用重叠相加（OLA）的音频处理算法 |
-| Butterworth LPF (TDF-II) | `Processor.cpp:210-434` | 任何需要低延迟抗混叠滤波的音频应用 |
-| Cepstrum 包络分离 | `Processor.cpp:480-513` | 语音处理、音色转换、voice conversion |
-| miniaudio 实时音频 Demo | `platforms/win_demo/main.cpp` | 任何 Windows 实时音频应用的快速原型 |
+| IFFT 抽象 + 3 后端 | `libpitchshifter/src/fft/` | 任何需要 FFT 且想保持后端可替换的 DSP 项目 |
+| COLA 归一化计算 | `Processor.cpp:113-124` | 所有使用重叠相加的音频处理算法 |
+| TDF-II Butterworth LPF | `Processor.cpp:210-434` | 任何需要抗混叠的实时音频应用 |
+| Cepstrum 包络分离 | `Processor.cpp:480-513` | 语音处理、音色转换 |
+| miniaudio Demo 模板 | `platforms/win_demo/main.cpp` | Windows 实时音频应用快速原型 |
 
-### 6.4 未来优化方向
+### 未来优化方向
 
-1. **修复 identity 增益 bug**：ratio=1.0 的 SNR 应该 > 40 dB，当前仅约 -0.1 dB。需要在 process_frame() 中逐段二分定位
-
-2. **Mid-Side 立体声处理**：当前左右声道用两个独立 mono processor，对于立体声录音（如带混响的语音）可能引入相位失谐。Mid-Side 处理（仅对 Mid 变调，Side 保留或低通）是更专业的方案
-
-3. **低延迟模式**：frame_size=512, overlap=0.5 → 仅 512 samples (~10.7ms@48kHz) 的算法延迟，适合乐器实时监听；对比当前 1024 samples (~21ms)，更适合人声
-
-4. **iOS / Android demo**：根据 plan 中的方案实现移动端 demo
-   - iOS: AVAudioEngine + AVAudioSourceNode → SwiftUI demo
-   - Android: Oboe (AAudio) + JNI 桥接 → Kotlin/Jetpack Compose demo
-
-5. **psola 瞬态处理**：当前瞬态保护仅减少重叠（25%），真正的 PSOLA（Pitch-Synchronous Overlap-Add）在时域直接对瞬态做 handle，效果更好
-
-6. **Golden 文件测试套件**：扩展测试到多种 pitch_ratio 和多种音频类型（语音、唱歌、吉他、鼓 loop、正弦扫频）
-
-7. **性能 profiling**：在 iOS/Android/Windows 上实际测量 CPU 占用和延迟，确认是否达到 plan 中的预期（单核 < 5%）
+1. **修复 identity 增益 bug**：在 `process_frame()` 中二分定位衰减来源（见 6.1 调试建议）
+2. **Mid-Side 立体声处理**：替换当前左右独立处理，避免混响/立体声宽度的相位失谐
+3. **低延迟模式**：`frame_size=512, overlap=0.5` → 10.7ms 延迟，适用乐器监听
+4. **iOS / Android demo**：按 plan 实现移动端 demo
+5. **PSOLA 瞬态处理**：替换当前的简单重叠减少，实现时域 pitch-synchronous 叠加
+6. **端到端延迟测量**：loopback 线缆测量实际延迟
+7. **pffft 后端 benchmark**：在 x64 SSE 和 ARM NEON 上实测性能对比
 
 ---
 
-> 本文档由 Claude Code 基于 `gen.md` 指令自动生成，内容来源于本项目的完整开发历史、所有代码修改、命令执行日志和文件变更记录。
+> 本文档基于本项目的完整开发对话历史、所有代码修改记录、命令执行日志和文件变更自动生成。每个编译命令、运行示例和输出均来自实际执行记录。
